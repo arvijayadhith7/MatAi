@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "project": "MatAI",
+    "description": "AI-powered math tutor that generates step-by-step explanations, animated Manim videos, and visual infographic cards",
+    "generated_at": "2026-06-10T09:52:00Z",
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "id": "app",
+      "label": "app.py",
+      "type": "file",
+      "layer": "api",
+      "summary": "Flask web server — the application entry point. Handles HTTP routing, Google OAuth, MongoDB session management, and orchestrates the solution pipeline via /solution endpoint.",
+      "functions": ["home", "login", "authorize", "logout", "solve", "history", "solution", "login_required"],
+      "imports": ["flask", "authlib", "pymongo", "Agents", "memory"],
+      "lines": 155,
+      "tags": ["entry-point", "routing", "auth", "api"]
+    },
+    {
+      "id": "agents",
+      "label": "Agents.py",
+      "type": "file",
+      "layer": "service",
+      "summary": "Multi-agent LangChain pipeline orchestrator. Pre-processes math questions into structured JSON, runs explanation chains with memory context, generates HTML solutions, infographic cards, and triggers the Manim video pipeline.",
+      "functions": ["AgentManager", "solution_explainer_chain", "solution_to_html", "generate_infographic_card", "_clean_llm_output", "_safe_parse_json"],
+      "imports": ["langchain_core", "dust", "memory", "llm_client"],
+      "lines": 156,
+      "tags": ["orchestrator", "langchain", "multi-agent"]
+    },
+    {
+      "id": "dust",
+      "label": "dust.py",
+      "type": "file",
+      "layer": "service",
+      "summary": "Manim animation pipeline with 4 AI agents: Code Generator → Layout Enhancer → Beautifier → Self-Healing Loop. Generates Python Manim scripts from math problems, validates them, and runs a retry loop with error-fixing agents.",
+      "functions": ["run_animation_pipeline", "check_and_fix_code", "extract_code", "sanitize_mathtex", "find_rendered_video"],
+      "imports": ["llm_client", "langchain_core", "subprocess", "manim"],
+      "lines": 175,
+      "tags": ["animation", "manim", "self-healing", "video"]
+    },
+    {
+      "id": "llm_client",
+      "label": "llm_client.py",
+      "type": "file",
+      "layer": "integration",
+      "summary": "LLM client abstraction implementing LangChain's Runnable interface. Supports NVIDIA NIM as primary provider with automatic Groq fallback. Includes retry logic with exponential backoff for both providers.",
+      "functions": ["invoke", "_extract_prompt", "_call_nvidia_nim", "_call_groq"],
+      "classes": ["NvidiaNimLLM", "LLMResponse"],
+      "imports": ["requests", "langchain_core"],
+      "lines": 130,
+      "tags": ["llm", "nvidia", "groq", "fallback", "api-client"]
+    },
+    {
+      "id": "memory",
+      "label": "memory.py",
+      "type": "file",
+      "layer": "data",
+      "summary": "Student memory layer inspired by Memanto architecture. Stores typed memories (facts, preferences, goals, errors) per student in local JSON files. Supports keyword-based recall with fuzzy matching and auto-extraction from Q&A interactions.",
+      "functions": ["remember", "recall", "get_student_context", "auto_extract_memories", "_load_memories", "_save_memories", "_get_memory_file", "_extract_math_tags"],
+      "imports": ["json", "difflib", "pathlib"],
+      "lines": 235,
+      "tags": ["memory", "personalization", "memanto", "storage"]
+    },
+    {
+      "id": "solve_html",
+      "label": "solve.html",
+      "type": "file",
+      "layer": "ui",
+      "summary": "Main workspace template. Split-panel layout: left panel for Manim video player with shimmer loader, right panel with tabbed view for LaTeX solution and visual infographic. Includes KaTeX CDN for math rendering.",
+      "elements": ["viewport-area", "solution-video", "video-placeholder", "loader", "question-input", "solve-btn", "tab-solution", "tab-infographic"],
+      "imports": ["style.css", "main.js", "KaTeX CDN"],
+      "lines": 88,
+      "tags": ["template", "workspace", "video-player", "katex"]
+    },
+    {
+      "id": "main_js",
+      "label": "main.js",
+      "type": "file",
+      "layer": "ui",
+      "summary": "Frontend JavaScript controller. Handles form submission, tab switching, progressive loader status updates, KaTeX math rendering with retry logic, video loading, and error display.",
+      "functions": ["renderKaTeX", "updateLoaderStatus", "solveBtn.click handler", "auto-resize textarea"],
+      "imports": ["KaTeX auto-render"],
+      "lines": 165,
+      "tags": ["frontend", "javascript", "katex", "fetch-api"]
+    },
+    {
+      "id": "style_css",
+      "label": "style.css",
+      "type": "file",
+      "layer": "ui",
+      "summary": "Design system with CSS custom properties. Implements dark glassmorphic aesthetic with animated ambient orbs, neon gradients (purple to cyan), and responsive layouts. Covers navbar, hero, workspace split-panels, shimmer loader, history dashboard, and KaTeX overrides.",
+      "variables": ["--bg-color", "--glass-bg", "--glass-border", "--accent-gradient", "--accent-glow", "--text-primary", "--text-secondary"],
+      "imports": ["Space Grotesk", "Inter"],
+      "lines": 580,
+      "tags": ["css", "design-system", "glassmorphism", "dark-theme"]
+    },
+    {
+      "id": "index_html",
+      "label": "index.html",
+      "type": "file",
+      "layer": "ui",
+      "summary": "Landing page with hero section, feature cards (Cognitive AI Chains, Generative Manim, Self-Healing Render), and CTA button to workspace.",
+      "imports": ["style.css"],
+      "lines": 51,
+      "tags": ["landing-page", "hero", "features"]
+    },
+    {
+      "id": "generated_scene",
+      "label": "generated_scene.py",
+      "type": "file",
+      "layer": "output",
+      "summary": "Auto-generated Manim scene file. Written by dust.py during each render cycle. Contains a MyScene class that the Manim CLI compiles into video.",
+      "classes": ["MyScene"],
+      "imports": ["manim"],
+      "lines": 57,
+      "tags": ["generated", "manim", "scene", "temporary"]
+    },
+    {
+      "id": "memory_store",
+      "label": "memory_store/",
+      "type": "directory",
+      "layer": "data",
+      "summary": "Local JSON file storage for student memories. Each user gets a {user_id}.json file containing their interaction history, preferences, and learning patterns.",
+      "tags": ["storage", "json", "per-user"]
+    },
+    {
+      "id": "ffmpeg_bin",
+      "label": "ffmpeg-bin/",
+      "type": "directory",
+      "layer": "integration",
+      "summary": "Bundled FFmpeg binaries (ffmpeg.exe, ffplay.exe, ffprobe.exe) for Manim video rendering. Added to PATH at app startup.",
+      "tags": ["binary", "ffmpeg", "video-encoding"]
+    }
+  ],
+  "edges": [
+    {"source": "app", "target": "agents", "type": "imports", "label": "AgentManager()"},
+    {"source": "app", "target": "memory", "type": "imports", "label": "recall, get_student_context"},
+    {"source": "agents", "target": "dust", "type": "imports", "label": "run_animation_pipeline()"},
+    {"source": "agents", "target": "memory", "type": "imports", "label": "get_student_context, auto_extract_memories"},
+    {"source": "agents", "target": "llm_client", "type": "imports", "label": "NvidiaNimLLM"},
+    {"source": "dust", "target": "llm_client", "type": "imports", "label": "NvidiaNimLLM"},
+    {"source": "dust", "target": "generated_scene", "type": "writes", "label": "writes Manim scene code"},
+    {"source": "dust", "target": "ffmpeg_bin", "type": "uses", "label": "video encoding"},
+    {"source": "memory", "target": "memory_store", "type": "reads_writes", "label": "JSON file I/O"},
+    {"source": "llm_client", "target": "llm_client", "type": "external_api", "label": "NVIDIA NIM + Groq APIs"},
+    {"source": "solve_html", "target": "main_js", "type": "loads", "label": "<script> tag"},
+    {"source": "solve_html", "target": "style_css", "type": "loads", "label": "<link> tag"},
+    {"source": "main_js", "target": "app", "type": "http", "label": "POST /solution"},
+    {"source": "app", "target": "solve_html", "type": "renders", "label": "render_template('solve.html')"},
+    {"source": "app", "target": "index_html", "type": "renders", "label": "render_template('index.html')"}
+  ],
+  "dataFlow": [
+    {
+      "name": "Math Solution Pipeline",
+      "steps": [
+        {"node": "main_js", "action": "User types math question, clicks Solve"},
+        {"node": "app", "action": "POST /solution receives question JSON"},
+        {"node": "agents", "action": "AgentManager pre-processes question into structured JSON (problem_description, solution_steps, visual_hints)"},
+        {"node": "llm_client", "action": "NvidiaNimLLM.invoke() calls NVIDIA NIM API (or Groq fallback)"},
+        {"node": "agents", "action": "solution_explainer_chain generates step-by-step explanation with memory context"},
+        {"node": "agents", "action": "solution_to_html converts explanation to semantic HTML with KaTeX math"},
+        {"node": "dust", "action": "run_animation_pipeline runs 3-agent code generation (Generator → Layout → Beautifier)"},
+        {"node": "dust", "action": "check_and_fix_code writes scene, runs Manim CLI, self-heals up to 5x on failure"},
+        {"node": "generated_scene", "action": "Manim renders MyScene class to .mp4 video"},
+        {"node": "agents", "action": "generate_infographic_card creates SVG/HTML visual card"},
+        {"node": "memory", "action": "auto_extract_memories stores learning record"},
+        {"node": "app", "action": "Returns JSON: {html_solution, video_url, infographic_html}"},
+        {"node": "main_js", "action": "Injects HTML, renders KaTeX math, loads video player"}
+      ]
+    }
+  ],
+  "layers": {
+    "api": {"color": "#6C63FF", "label": "API Layer", "description": "HTTP routing and request handling"},
+    "service": {"color": "#00F0FF", "label": "Service Layer", "description": "Business logic and AI orchestration"},
+    "integration": {"color": "#FF6B9D", "label": "Integration Layer", "description": "External APIs and binary dependencies"},
+    "data": {"color": "#FFD93D", "label": "Data Layer", "description": "Storage and persistence"},
+    "ui": {"color": "#6BCB77", "label": "UI Layer", "description": "Frontend templates, scripts, and styles"},
+    "output": {"color": "#FF8C42", "label": "Output Layer", "description": "Generated/temporary files"}
+  }
+}

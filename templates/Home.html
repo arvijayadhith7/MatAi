@@ -1,0 +1,75 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="workspace">
+  <!-- Left Side: Chat Flow -->
+  <div class="chat-section">
+    <div class="chat-header">
+      <h2>AI Math Solver & Tutor</h2>
+      <p>Ask a math question, and I'll generate a step-by-step explanation and a video animation.</p>
+    </div>
+    
+    <div class="chat-history scrollable-div" id="chat-history">
+      <!-- Example Initial Greeting -->
+      <div class="msg-box bot-message">
+        <div class="msg-avatar"><i class="fas fa-robot"></i></div>
+        <div class="msg-content">
+          <p>Hello! I'm MatAI. Type a problem like <strong>"Solve x^2 - 5x + 6 = 0"</strong> below to get started.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-wrapper">
+      <div class="chat-input-bar">
+        <input type="text" class="chat-input" id="chat-input-box" placeholder="Type your math problem here...">
+        <button class="send-btn" id="send-btn"><i class="fas fa-arrow-up"></i></button>
+      </div>
+      <div class="input-footer">Powered by Groq & Manim. Press Enter to send.</div>
+    </div>
+  </div>
+
+  <!-- Right Side: Video Render Panel -->
+  <div class="video-section">
+    <div class="video-header">
+      <h3>Animation View</h3>
+    </div>
+    <div class="video-container">
+      <video id="myVideo" controls class="main-video">
+        <source id="videoSource"
+          src="{{ url_for('static', filename='renders/videos/generated_scene/480p15/IntroVideo.mp4') }}"
+          type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      <div class="video-placeholder" style="display: none;">
+        <i class="fas fa-video"></i>
+        <p>Your animation will appear here</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Add logic to handle UI interaction locally here if needed, 
+  // keeping the main script.js logic intact.
+  document.getElementById('send-btn').addEventListener('click', () => {
+    // Basic UI append
+    const input = document.getElementById('chat-input-box');
+    const val = input.value;
+    if(val) {
+      const history = document.getElementById('chat-history');
+      const userHtml = `
+        <div class="msg-box user-message">
+          <div class="msg-avatar"><i class="fas fa-user"></i></div>
+          <div class="msg-content"><p>${val}</p></div>
+        </div>
+      `;
+      history.insertAdjacentHTML('beforeend', userHtml);
+      input.value = '';
+      history.scrollTop = history.scrollHeight;
+      
+      // The actual fetch request should be handled by your script.js 
+      // but I added this for instant UI feedback.
+    }
+  });
+</script>
+{% endblock %}

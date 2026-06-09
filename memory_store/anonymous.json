@@ -1,0 +1,423 @@
+[
+  {
+    "id": "2735ce3b",
+    "type": "learning",
+    "title": "Studied: A shop sells a notebook for \u20b945. If a student buys 8 noteboo",
+    "content": "Asked: A shop sells a notebook for \u20b945. If a student buys 8 notebooks, how much will they pay in total?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T10:23:18.910832",
+    "status": "active"
+  },
+  {
+    "id": "db0a999c",
+    "type": "learning",
+    "title": "Studied: A shop sells a notebook for \u20b945. If a student buys 8 noteboo",
+    "content": "Asked: A shop sells a notebook for \u20b945. If a student buys 8 notebooks, how much will they pay in total?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T10:39:32.771279",
+    "status": "active"
+  },
+  {
+    "id": "b8f938fc",
+    "type": "learning",
+    "title": "Studied: Find the area of a right-angled triangle with a base of 6cm ",
+    "content": "Asked: Find the area of a right-angled triangle with a base of 6cm and a height of 8cm.",
+    "confidence": 0.8,
+    "tags": [
+      "geometry"
+    ],
+    "created_at": "2026-06-10T11:12:47.887635",
+    "status": "active"
+  },
+  {
+    "id": "6a9ebfa8",
+    "type": "learning",
+    "title": "Studied: Find the area of a right-angled triangle with a base of 6cm ",
+    "content": "Asked: Find the area of a right-angled triangle with a base of 6cm and a height of 8cm.",
+    "confidence": 0.8,
+    "tags": [
+      "geometry"
+    ],
+    "created_at": "2026-06-10T12:09:29.345197",
+    "status": "active"
+  },
+  {
+    "id": "d33c79a4",
+    "type": "learning",
+    "title": "Studied: A train travelling at 60 km/hr crosses a pole in 9 seconds. ",
+    "content": "Asked: A train travelling at 60 km/hr crosses a pole in 9 seconds. What is the length of the train?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:12:13.551477",
+    "status": "active"
+  },
+  {
+    "id": "0021b892",
+    "type": "learning",
+    "title": "Studied: A train travelling at 60 km/hr crosses a pole in 9 seconds. ",
+    "content": "Asked: A train travelling at 60 km/hr crosses a pole in 9 seconds. What is the length of the train?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:16:50.587893",
+    "status": "active"
+  },
+  {
+    "id": "97f1e029",
+    "type": "learning",
+    "title": "Studied: A train travelling at 60 km/hr crosses a pole in 9 seconds. ",
+    "content": "Asked: A train travelling at 60 km/hr crosses a pole in 9 seconds. What is the length of the train?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:31:45.128333",
+    "status": "active"
+  },
+  {
+    "id": "d4f2aedf",
+    "type": "learning",
+    "title": "Studied: A train travelling at 60 km/hr crosses a pole in 9 seconds. ",
+    "content": "Asked: A train travelling at 60 km/hr crosses a pole in 9 seconds. What is the length of the train?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:36:29.128592",
+    "status": "active"
+  },
+  {
+    "id": "0c86dcf1",
+    "type": "learning",
+    "title": "Studied: A train travelling at 60 km/hr crosses a pole in 9 seconds. ",
+    "content": "Asked: A train travelling at 60 km/hr crosses a pole in 9 seconds. What is the length of the train?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:46:51.926124",
+    "status": "active"
+  },
+  {
+    "id": "ee624fb1",
+    "type": "learning",
+    "title": "Studied: A shop sells a notebook for \u20b945. If a student buys 8 noteboo",
+    "content": "Asked: A shop sells a notebook for \u20b945. If a student buys 8 notebooks, how much will they pay in total?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T12:52:00.911286",
+    "status": "active"
+  },
+  {
+    "id": "0755696e",
+    "type": "learning",
+    "title": "Studied: A shop sells a notebook for \u20b945. If a student buys 8 noteboo",
+    "content": "Asked: A shop sells a notebook for \u20b945. If a student buys 8 notebooks, how much will they pay in total?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-10T13:10:23.914087",
+    "status": "active"
+  },
+  {
+    "id": "dcb312b6",
+    "type": "learning",
+    "title": "Studied: A train travelling at 72 km/hr crosses a platform 180 m long",
+    "content": "Asked: A train travelling at 72 km/hr crosses a platform 180 m long in 24 seconds. If the length of the train is 300 m, what is the length of the platform?",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-11T05:38:13.440715",
+    "status": "active"
+  },
+  {
+    "id": "43f83ce9",
+    "type": "learning",
+    "title": "Studied: A pipe can fill a tank in 8 hours and another pipe can fill ",
+    "content": "Asked: A pipe can fill a tank in 8 hours and another pipe can fill it in 12 hours. How long will both pipes together take to fill the tank?",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T05:41:29.551848",
+    "status": "active"
+  },
+  {
+    "id": "66c45d49",
+    "type": "learning",
+    "title": "Studied: solve  3x+7=22",
+    "content": "Asked: solve  3x+7=22",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-11T05:42:50.906946",
+    "status": "active"
+  },
+  {
+    "id": "d04d2144",
+    "type": "learning",
+    "title": "Studied: solve x2\u22127x+12=0",
+    "content": "Asked: solve x2\u22127x+12=0",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-11T05:43:47.209718",
+    "status": "active"
+  },
+  {
+    "id": "3a07d853",
+    "type": "learning",
+    "title": "Studied: solve cos60\u2218+sin30\u2218",
+    "content": "Asked: solve cos60\u2218+sin30\u2218",
+    "confidence": 0.8,
+    "tags": [
+      "algebra",
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T05:48:03.808079",
+    "status": "active"
+  },
+  {
+    "id": "896e313d",
+    "type": "learning",
+    "title": "Studied: prove that sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: prove that sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T05:55:26.039735",
+    "status": "active"
+  },
+  {
+    "id": "b25a3091",
+    "type": "learning",
+    "title": "Studied: prove that sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: prove that sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:01:16.542881",
+    "status": "active"
+  },
+  {
+    "id": "9bcfc959",
+    "type": "learning",
+    "title": "Studied: prove that sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: prove that sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:12:27.413359",
+    "status": "active"
+  },
+  {
+    "id": "1a79b24f",
+    "type": "learning",
+    "title": "Studied: sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:14:59.856460",
+    "status": "active"
+  },
+  {
+    "id": "898019f3",
+    "type": "learning",
+    "title": "Studied: sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:15:48.173622",
+    "status": "active"
+  },
+  {
+    "id": "bc267ec2",
+    "type": "learning",
+    "title": "Studied: cos(60) + sin(30)",
+    "content": "Asked: cos(60) + sin(30)",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:16:43.535719",
+    "status": "active"
+  },
+  {
+    "id": "cd538b43",
+    "type": "learning",
+    "title": "Studied: cos(60) + sin(30)",
+    "content": "Asked: cos(60) + sin(30)",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T06:20:21.756194",
+    "status": "active"
+  },
+  {
+    "id": "e1908844",
+    "type": "learning",
+    "title": "Studied: Simplify:\n\nsin2\u03b8\n---------\n1\u2212cos2\u03b8\n\t\u200b",
+    "content": "Asked: Simplify:\n\nsin2\u03b8\n---------\n1\u2212cos2\u03b8\n\t\u200b",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-11T12:18:48.362904",
+    "status": "active"
+  },
+  {
+    "id": "9c1554b7",
+    "type": "learning",
+    "title": "Studied: If\n\n2x+5=17\n\nfind the value of\n\n3x\u22124\n\t\u200b",
+    "content": "Asked: If\n\n2x+5=17\n\nfind the value of\n\n3x\u22124\n\t\u200b",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-11T12:21:55.314350",
+    "status": "active"
+  },
+  {
+    "id": "e04ddf95",
+    "type": "learning",
+    "title": "Studied: prove that sin2\u03b8+cos2\u03b8=1",
+    "content": "Asked: prove that sin2\u03b8+cos2\u03b8=1",
+    "confidence": 0.8,
+    "tags": [
+      "trigonometry"
+    ],
+    "created_at": "2026-06-12T05:58:10.077203",
+    "status": "active"
+  },
+  {
+    "id": "13110fe6",
+    "type": "learning",
+    "title": "Studied: Factorize:\n\nx^2+9x+20",
+    "content": "Asked: Factorize:\n\nx^2+9x+20",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T06:01:12.407676",
+    "status": "active"
+  },
+  {
+    "id": "2a1eb3ef",
+    "type": "learning",
+    "title": "Studied: Evaluate: (2a+3b)\u2212(a\u2212b)  for  a=5,b=3",
+    "content": "Asked: Evaluate: (2a+3b)\u2212(a\u2212b)  for  a=5,b=3",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-12T06:24:18.116241",
+    "status": "active"
+  },
+  {
+    "id": "e5dd4d7c",
+    "type": "learning",
+    "title": "Studied: Evaluate: (2a+3b)\u2212(a\u2212b)  for  a=5,b=3",
+    "content": "Asked: Evaluate: (2a+3b)\u2212(a\u2212b)  for  a=5,b=3",
+    "confidence": 0.8,
+    "tags": [
+      "general-math"
+    ],
+    "created_at": "2026-06-12T06:33:07.042551",
+    "status": "active"
+  },
+  {
+    "id": "7a2c4d03",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17 find the value of   3x\u22124",
+    "content": "Asked: If  2x+5=17 find the value of   3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T06:43:18.570249",
+    "status": "active"
+  },
+  {
+    "id": "c1e3414a",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17  find the value of  3x\u22124",
+    "content": "Asked: If  2x+5=17  find the value of  3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T06:46:54.764534",
+    "status": "active"
+  },
+  {
+    "id": "088db0e0",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17  find the value of  3x\u22124",
+    "content": "Asked: If  2x+5=17  find the value of  3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T06:59:48.069423",
+    "status": "active"
+  },
+  {
+    "id": "105e1c97",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17  find the value of  3x\u22124",
+    "content": "Asked: If  2x+5=17  find the value of  3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T07:27:31.598754",
+    "status": "active"
+  },
+  {
+    "id": "44f03be7",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17  find the value of  3x\u22124",
+    "content": "Asked: If  2x+5=17  find the value of  3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T07:38:04.732910",
+    "status": "active"
+  },
+  {
+    "id": "0baf6606",
+    "type": "learning",
+    "title": "Studied: If  2x+5=17  find the value of  3x\u22124",
+    "content": "Asked: If  2x+5=17  find the value of  3x\u22124",
+    "confidence": 0.8,
+    "tags": [
+      "algebra"
+    ],
+    "created_at": "2026-06-12T07:47:14.371843",
+    "status": "active"
+  }
+]

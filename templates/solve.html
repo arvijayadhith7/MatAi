@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - MatAI</title>
+  <meta name="description" content="MatAI Workspace — AI-powered math solver with step-by-step explanations, animated Manim videos, and visual infographic cards.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  
+  <!-- KaTeX core CSS and JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="window._katexReady = true;"></script>
+  <!-- GSAP Animation Core -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-logo">
+          <!-- Stylized Math Node Logo -->
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="18" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="18" r="3"></circle>
+            <line x1="9" y1="6" x2="15" y2="6"></line>
+            <line x1="9" y1="18" x2="15" y2="18"></line>
+            <line x1="6" y1="9" x2="6" y2="15"></line>
+            <line x1="18" y1="9" x2="18" y2="15"></line>
+            <line x1="8.12" y1="8.12" x2="15.88" y2="15.88"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">MatAI</span>
+          <span class="brand-subtitle">AI-Powered Math Learning Assistant</span>
+        </div>
+      </div>
+
+      <button id="new-problem-btn" class="btn-new-problem">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        New Problem
+      </button>
+
+      <nav>
+        <ul class="sidebar-menu">
+          <li class="menu-item active">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+              Dashboard
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{{ url_for('solve') }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              Workspace
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              Visualizer
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{{ url_for('history') }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              Saved Problems
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              Study Plan
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              Learning Progress
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              Analytics
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-card">
+        <div class="user-profile">
+          <div class="avatar">RK</div>
+          <div class="user-info">
+            <span class="user-name">Rahul Kumar</span>
+            <span class="user-role">Student</span>
+          </div>
+        </div>
+        <button class="user-menu-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WRAPPER -->
+  <main class="main-wrapper">
+    
+    <!-- HEADER -->
+    <header class="main-header">
+      <div class="header-title">
+        <h1>Dashboard</h1>
+        <span class="student-level-badge" id="student-level-badge" style="display:none;"></span>
+      </div>
+      <div class="header-actions">
+        <!-- Theme Toggle Switcher -->
+        <button id="theme-toggle-btn" class="icon-btn" title="Toggle Theme">
+          <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" title="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <div class="notification-badge"></div>
+        </button>
+        <div class="header-profile">
+          <div class="avatar" style="width: 32px; height: 32px; font-size: 0.75rem;">RK</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT GRID -->
+    <div class="dashboard-grid">
+           <!-- LEFT COLUMN -->
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        
+        <!-- CARD 1: ENTER A MATHEMATICAL PROBLEM -->
+        <section class="dashboard-card">
+          <h2 class="card-title">Enter a Mathematical Problem</h2>
+          <div class="input-area-wrapper">
+            <textarea id="question-input" class="problem-textarea" placeholder="Solve x^2 - 5x + 6 = 0"></textarea>
+          </div>
+          <div class="input-footer">
+            <div class="input-options">
+              <button class="btn-secondary" id="upload-image-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                Upload Image
+              </button>
+              <button class="btn-secondary" id="voice-input-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                Voice Input
+              </button>
+              <button class="btn-secondary" id="examples-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5v-15z"></path></svg>
+                Examples
+              </button>
+            </div>
+            
+            <!-- Hidden Aspect Selector mapped to the solve button -->
+            <input type="hidden" id="selected-ratio" value="landscape">
+            
+            <button id="solve-btn" class="btn-solve">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              Solve Problem
+            </button>
+          </div>
+        </section>
+
+        <!-- CARD 2: STEP BY STEP SOLUTION -->
+        <section class="dashboard-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Step-by-Step Solution</h2>
+            <div class="latex-toggle-container">
+              <span class="badge-pill badge-success">AI Generated</span>
+              <span class="latex-toggle-label" style="margin-left: 12px;">Show LaTeX</span>
+              <label class="switch">
+                <input type="checkbox" id="latex-toggle" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          
+          <div class="solution-grid">
+            <!-- Steps -->
+            <div class="solution-steps-panel">
+              <div id="solution" class="solution-content">
+                <p style="color: var(--text-secondary); padding-left: 0;">
+                  Submit a mathematical problem to generate a structured solver breakdown.
+                </p>
+              </div>
+
+              <!-- Green Final Answer Box -->
+              <div class="final-answer-container" id="final-answer-box" style="display: none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#198038" stroke-width="2.5">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <div class="final-answer-content">
+                  <span class="final-answer-label">Final Answer</span>
+                  <span class="final-answer-val" id="final-answer-value">x = 2, x = 3</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Concepts and Confidence sidebar -->
+            <div class="solution-meta-panel">
+              <div class="meta-subcard">
+                <h3 class="meta-subcard-title">Key Concepts</h3>
+                <ul class="concepts-list" id="concepts-list-ul">
+                  <li>Quadratic Equation</li>
+                  <li>Factoring</li>
+                  <li>Zero Product Rule</li>
+                  <li>Solutions</li>
+                </ul>
+              </div>
+
+              <div class="meta-subcard">
+                <h3 class="meta-subcard-title" style="text-align: center; margin-bottom: 8px;">Confidence Score</h3>
+                <div class="confidence-container">
+                  <div class="confidence-ring">
+                    <svg width="90" height="90">
+                      <circle class="confidence-ring-circle-bg" cx="45" cy="45" r="40"></circle>
+                      <circle id="confidence-ring-value" class="confidence-ring-circle-val" cx="45" cy="45" r="40"></circle>
+                    </svg>
+                    <div id="confidence-score-text" class="confidence-text">98%</div>
+                  </div>
+                  <span class="confidence-label">Very High</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: VISUALIZATION -->
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        
+        <!-- CARD 4: PREMIUM VISUALIZATION PLAYER -->
+        <section class="dashboard-card viz-card">
+          <div class="viz-header">
+            <div class="viz-header-left">
+              <h2 class="card-title">Visualization</h2>
+              <div class="viz-badge">
+                <span class="viz-badge-dot"></span>
+                Manim Engine
+              </div>
+            </div>
+            
+            <div class="viz-tab-switcher">
+              <div class="viz-tab-track" id="viz-tab-track"></div>
+              <button id="toggle-video-tab" class="viz-tab active" data-tab="video">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                Narrated Video
+              </button>
+              <button id="toggle-gsap-tab" class="viz-tab" data-tab="gsap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                Live Canvas
+              </button>
+              <button id="toggle-script-tab" class="viz-tab" data-tab="script">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Animation Script
+              </button>
+            </div>
+
+            <div class="viz-header-actions">
+              <button class="viz-action-btn" id="fs-icon-btn" title="Fullscreen">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+              </button>
+              <button class="viz-action-btn" title="Download">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- CINEMA VIEWPORT -->
+          <div class="cinema-viewport-wrapper">
+            <div class="cinema-glow-border"></div>
+            <div class="cinema-viewport" id="cinema-viewport">
+              
+              <!-- GSAP INTERACTIVE CANVAS VIEWPORT -->
+              <div class="gsap-viewport" id="gsap-viewport-area" style="display: none;">
+                <div id="gsap-canvas" class="gsap-canvas-inner">
+                  <div id="gsap-placeholder-text" class="gsap-placeholder">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.4">
+                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                      <line x1="8" y1="21" x2="16" y2="21"></line>
+                      <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    <span>Submit a problem to render interactive canvas</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ANIMATION SCRIPT INFOGRAPHIC VIEWPORT -->
+              <div class="anim-script-viewport" id="anim-script-viewport-area" style="display: none;">
+                <div id="anim-script-content" class="anim-script-placeholder">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.4">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  <span>Submit a problem to generate animation script</span>
+                </div>
+              </div>
+
+              <!-- VIDEO VIEWPORT -->
+              <div class="video-viewport" id="viewport-area">
+                <!-- Shimmer Loader overlay -->
+                <div id="loader" class="cinema-loader-overlay">
+                  <div class="cinema-loader-spinner">
+                    <div class="loader-ring"></div>
+                    <div class="loader-ring"></div>
+                    <div class="loader-ring"></div>
+                  </div>
+                  <div class="cinema-loader-text">
+                    <span class="loader-primary" id="loader-status">Compiling Manim Engine</span>
+                    <span class="loader-dots"><span>.</span><span>.</span><span>.</span></span>
+                  </div>
+                  <div class="cinema-loader-bar">
+                    <div class="cinema-loader-bar-fill"></div>
+                  </div>
+                </div>
+                
+                <!-- Beautiful Idle Placeholder -->
+                <div id="video-placeholder" class="cinema-placeholder">
+                  <div class="cinema-placeholder-particles">
+                    <div class="particle"></div>
+                    <div class="particle"></div>
+                    <div class="particle"></div>
+                    <div class="particle"></div>
+                    <div class="particle"></div>
+                    <div class="particle"></div>
+                  </div>
+                  <div class="cinema-placeholder-content">
+                    <div class="cinema-play-ring">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                      </svg>
+                    </div>
+                    <p class="cinema-placeholder-title">Ready to Visualize</p>
+                    <p class="cinema-placeholder-sub">Enter a math problem and hit Solve to generate animated explanations</p>
+                  </div>
+                </div>
+
+                <!-- Main HTML5 Video Tag -->
+                <video id="solution-video" playsinline></video>
+              </div>
+
+              <!-- FLOATING CONTROLS (glassmorphism) -->
+              <div class="cinema-controls" id="cinema-controls">
+                <div class="cinema-controls-inner">
+                  <button class="cinema-play-btn" id="custom-play-btn" title="Play">
+                    <svg id="play-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                    <svg id="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><rect x="5" y="3" width="5" height="18" rx="1"></rect><rect x="14" y="3" width="5" height="18" rx="1"></rect></svg>
+                  </button>
+                  
+                  <button class="cinema-skip-btn" id="custom-prev-btn" title="Rewind 5s">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="5" x2="5" y2="19"></line></svg>
+                  </button>
+
+                  <button class="cinema-skip-btn" id="custom-next-btn" title="Forward 5s">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+                  </button>
+
+                  <div class="cinema-progress-container">
+                    <input type="range" class="cinema-progress-slider" id="custom-progress-bar" min="0" max="100" value="0">
+                    <div class="cinema-progress-track">
+                      <div class="cinema-progress-fill" id="cinema-progress-fill"></div>
+                    </div>
+                  </div>
+
+                  <span class="cinema-time" id="custom-time-display">0:00 / 0:00</span>
+
+                  <select class="cinema-speed" id="custom-speed-select">
+                    <option value="0.5">0.5x</option>
+                    <option value="1.0" selected>1.0x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2.0">2.0x</option>
+                  </select>
+
+                  <button class="cinema-skip-btn" id="custom-fs-btn" title="Fullscreen">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caption -->
+          <div class="cinema-caption" id="video-caption-text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.6">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>The graph represents y = x² − 5x + 6. The x-intercepts are the solutions of the equation.</span>
+          </div>
+        </section>
+
+        <!-- CARD 3: AI AGENT PIPELINE -->
+        <section class="dashboard-card">
+          <h2 class="card-title">AI Agent Pipeline</h2>
+          <div class="pipeline-stepper">
+            <div class="pipeline-line"></div>
+            <div id="pipeline-progress" class="pipeline-line-progress"></div>
+            
+            <div class="pipeline-node" id="node-analysis">
+              <div class="node-icon-circle">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
+              </div>
+              <div class="node-text">
+                <span class="node-title">📝 Understanding</span>
+                <span class="node-title">Your Question</span>
+                <span class="node-status" id="status-analysis">Pending</span>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="node-reasoning">
+              <div class="node-icon-circle">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
+              </div>
+              <div class="node-text">
+                <span class="node-title">🎭 Building</span>
+                <span class="node-title">Story Scene</span>
+                <span class="node-status" id="status-reasoning">Pending</span>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="node-generation">
+              <div class="node-icon-circle">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              </div>
+              <div class="node-text">
+                <span class="node-title">🧠 Creating</span>
+                <span class="node-title">Explanation</span>
+                <span class="node-status" id="status-generation">Pending</span>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="node-planning">
+              <div class="node-icon-circle">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+              </div>
+              <div class="node-text">
+                <span class="node-title">🎬 Rendering</span>
+                <span class="node-title">Animation</span>
+                <span class="node-status" id="status-planning">Pending</span>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="node-rendering">
+              <div class="node-icon-circle">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+              </div>
+              <div class="node-text">
+                <span class="node-title">❓ Generating</span>
+                <span class="node-title">Quiz</span>
+                <span class="node-status" id="status-rendering">Pending</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 5: CHECK YOUR UNDERSTANDING QUIZ -->
+        <section class="dashboard-card quiz-card" id="quiz-card" style="display: none;">
+          <div class="card-header-actions">
+            <h2 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              Check Your Understanding
+            </h2>
+            <span class="badge-pill badge-purple" id="quiz-badge">Comprehension Check</span>
+          </div>
+
+          <div id="quiz-questions-container" class="quiz-questions-container">
+            <!-- Quiz questions will be injected here by JS -->
+          </div>
+
+          <div class="quiz-score-bar" id="quiz-score-bar" style="display: none;">
+            <div class="quiz-score-fill" id="quiz-score-fill"></div>
+            <span class="quiz-score-text" id="quiz-score-text">0 / 0 correct</span>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
