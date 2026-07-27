@@ -1,0 +1,5 @@
+[
+  "A train travelling at {speed} km/hr crosses a pole in {time} seconds. What is the length of the train?",
+  "A train {length}m long takes {time} seconds to cross a man walking at {man_speed} km/hr in the opposite direction. Find the speed of the train.",
+  "How long will a train {length}m long travelling at {speed} km/hr take to cross a bridge {bridge_length}m long?"
+]

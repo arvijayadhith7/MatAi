@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAT AI Renderer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Load GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="components.js"></script>
+    <script src="animations.js"></script>
+</head>
+<body>
+    <div id="scene-container"></div>
+    <script>
+        // Data injected by Playwright
+        window.storyboardData = window.storyboardData || { scenes: [] };
+        
+        // Wait for fonts and scripts to load, then play
+        window.onload = () => {
+            if (window.storyboardData.scenes.length > 0) {
+                window.playTimeline(window.storyboardData);
+            } else {
+                // Testing fallback
+                window.playTimeline({
+                    scenes: [{
+                        duration: 2,
+                        items: [{ id: "test", component: "EquationCard", props: { text: "No data provided" }, animation: "fadeIn" }]
+                    }]
+                });
+            }
+        };
+    </script>
+</body>
+</html>

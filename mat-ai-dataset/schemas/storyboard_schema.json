@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MAT AI Storyboard Schema",
+  "type": "object",
+  "properties": {
+    "teaching_plan": {
+      "type": "object",
+      "properties": {
+        "objective": { "type": "string" },
+        "key_takeaway": { "type": "string" },
+        "common_mistakes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["objective", "key_takeaway", "common_mistakes"]
+    },
+    "storyboard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scene": { "type": "integer" },
+          "type": { "type": "string" },
+          "duration": { "type": "integer" }
+        },
+        "required": ["scene", "type", "duration"]
+      }
+    },
+    "narration": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Short sentences mapping to each scene."
+    }
+  },
+  "required": ["teaching_plan", "storyboard", "narration"]
+}

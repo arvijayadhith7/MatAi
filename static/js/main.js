@@ -886,34 +886,147 @@ document.addEventListener('DOMContentLoaded', () => {
           showStudentLevelBadge(data.student_level);
         }
 
-        // Load the video render output
-        if (data.video_url && data.video_url !== "") {
-          if (placeholder) placeholder.style.display = 'none';
-          if (video) {
-            video.style.display = 'block';
-            video.src = data.video_url + '?t=' + Date.now(); // cache-bust
-            video.load();
-            video.play().catch(e => console.log("Auto-play prevented:", e));
-          }
+        const videoViewport = document.getElementById('viewport-area');
+        const threejsViewport = document.getElementById('threejs-viewport-area');
+        const plotlyViewport = document.getElementById('plotly-viewport-area');
+        
+        if (videoViewport) videoViewport.style.display = 'none';
+        if (threejsViewport) threejsViewport.style.display = 'none';
+        if (plotlyViewport) plotlyViewport.style.display = 'none';
 
-          // Generate dynamic descriptive video caption from prompt description
-          const caption = document.getElementById('video-caption-text');
-          if (caption) {
-            caption.innerHTML = `Animation complete. Visualizing problem parameters for: <strong>"${question}"</strong>.`;
-          }
+        const caption = document.getElementById('video-caption-text');
+        const updateCaption = (msg) => { if (caption) caption.innerHTML = msg; };
+
+        if (placeholder) placeholder.style.display = 'none';
+
+        if (data.renderer === 'threejs' && data.visualization_data) {
+          if (threejsViewport) threejsViewport.style.display = 'block';
+          renderThreeJS(data.visualization_data);
+          updateCaption(`Interactive 3D geometry generated for: <strong>"${question}"</strong>`);
+        } else if (data.renderer === 'plotly' && data.visualization_data) {
+          if (plotlyViewport) plotlyViewport.style.display = 'block';
+          renderPlotly(data.visualization_data);
+          updateCaption(`Interactive graph generated for: <strong>"${question}"</strong>`);
         } else {
-          if (placeholder) {
-            placeholder.className = 'cinema-error-state';
-            placeholder.innerHTML = `
-              <div class="cinema-error-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="8" x2="12" y2="12"></line>
-                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-              </div>
-              <p class="cinema-error-title">Rendering Unavailable</p>
-              <p class="cinema-error-sub">The animation could not be compiled. Solution steps are available in the panel below.</p>`;
+          // Default to video viewport
+          if (videoViewport) videoViewport.style.display = 'block';
+          
+          if (data.video_status === 'processing' && data.job_id) {
+            updateCaption(`Animation is currently rendering... Please wait. (<strong>"${question}"</strong>)`);
+            if (placeholder) {
+              placeholder.style.display = 'flex';
+              placeholder.className = 'cinema-error-state';
+              placeholder.innerHTML = `
+                <div class="cinema-error-icon" style="color: var(--accent-color);">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+                  </svg>
+                </div>
+                <p class="cinema-error-title" style="color: var(--accent-color);">Rendering in progress...</p>
+                <p class="cinema-error-sub">The animation is compiling on the server. This may take a minute.</p>`;
+            }
+            
+            // Poll for job status
+            const pollInterval = setInterval(async () => {
+              try {
+                const statusRes = await fetch(`/solve/job/${data.job_id}`);
+                const statusData = await statusRes.json();
+                
+                if (statusData.status === 'ready' && statusData.video_url) {
+                  clearInterval(pollInterval);
+                  if (placeholder) placeholder.style.display = 'none';
+                  
+                  const isHtml = statusData.video_url.endsWith('.html');
+                  if (isHtml) {
+                    let iframe = document.getElementById('resultIframe');
+                    if (!iframe) {
+                      iframe = document.createElement('iframe');
+                      iframe.id = 'resultIframe';
+                      iframe.style.width = '100%';
+                      iframe.style.height = '100%';
+                      iframe.style.border = 'none';
+                      if (video) video.parentNode.appendChild(iframe);
+                    }
+                    if (video) video.style.display = 'none';
+                    if (iframe) {
+                      iframe.style.display = 'block';
+                      iframe.src = statusData.video_url + '?t=' + Date.now();
+                    }
+                  } else {
+                    const iframe = document.getElementById('resultIframe');
+                    if (iframe) iframe.style.display = 'none';
+                    if (video) {
+                      video.style.display = 'block';
+                      video.src = statusData.video_url + '?t=' + Date.now(); // cache-bust
+                      video.load();
+                      video.play().catch(e => console.log("Auto-play prevented:", e));
+                    }
+                  }
+                  updateCaption(`Animation complete. Visualizing problem parameters for: <strong>"${question}"</strong>.`);
+                } else if (statusData.status === 'failed' || statusData.status === 'not_found') {
+                  clearInterval(pollInterval);
+                  if (placeholder) {
+                    placeholder.style.display = 'flex';
+                    placeholder.className = 'cinema-error-state';
+                    placeholder.innerHTML = `
+                      <div class="cinema-error-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                      </div>
+                      <p class="cinema-error-title">Rendering Failed</p>
+                      <p class="cinema-error-sub">${statusData.error || 'The animation could not be compiled.'}</p>`;
+                  }
+                }
+              } catch (e) {
+                console.error("Polling error:", e);
+              }
+            }, 3000);
+            
+          } else if (data.video_url && data.video_url !== "") {
+            if (placeholder) placeholder.style.display = 'none';
+            const isHtml = data.video_url.endsWith('.html');
+            if (isHtml) {
+              let iframe = document.getElementById('resultIframe');
+              if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'resultIframe';
+                iframe.style.width = '100%';
+                iframe.style.height = '100%';
+                iframe.style.border = 'none';
+                if (video) video.parentNode.appendChild(iframe);
+              }
+              if (video) video.style.display = 'none';
+              if (iframe) {
+                iframe.style.display = 'block';
+                iframe.src = data.video_url + '?t=' + Date.now();
+              }
+            } else {
+              const iframe = document.getElementById('resultIframe');
+              if (iframe) iframe.style.display = 'none';
+              if (video) {
+                video.style.display = 'block';
+                video.src = data.video_url + '?t=' + Date.now(); // cache-bust
+                video.load();
+                video.play().catch(e => console.log("Auto-play prevented:", e));
+              }
+            }
+            updateCaption(`Animation complete. Visualizing problem parameters for: <strong>"${question}"</strong>.`);
+          } else {
+            if (placeholder) {
+              placeholder.style.display = 'flex';
+              placeholder.className = 'cinema-error-state';
+              placeholder.innerHTML = `
+                <div class="cinema-error-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </div>
+                <p class="cinema-error-title">Rendering Unavailable</p>
+                <p class="cinema-error-sub">The animation could not be compiled. Solution steps are available in the panel below.</p>`;
+            }
           }
         }
 
@@ -1056,6 +1169,131 @@ document.addEventListener('DOMContentLoaded', () => {
     if (level === 'Beginner') badge.classList.add('level-beginner');
     else if (level === 'Advanced') badge.classList.add('level-advanced');
     else badge.classList.add('level-intermediate');
+  }
+
+  // ── Three.js Renderer ──────────────────────────────────────────────────────
+  let currentThreeScene = null;
+  let currentThreeReq = null;
+  
+  function renderThreeJS(vizData) {
+    const canvas = document.getElementById('threejs-canvas');
+    if (!canvas) return;
+
+    if (currentThreeReq) cancelAnimationFrame(currentThreeReq);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+    camera.position.z = 15;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0xffffff, 0.8);
+    pointLight.position.set(10, 10, 10);
+    scene.add(pointLight);
+
+    // Geometry based on shape
+    let geometry;
+    const shape = vizData.shape ? vizData.shape.toLowerCase() : 'sphere';
+    const radius = vizData.radius || 3;
+    const w = vizData.width || 4;
+    const h = vizData.height || 4;
+    const d = vizData.depth || 4;
+
+    if (shape === 'cube' || shape === 'cuboid') {
+      geometry = new THREE.BoxGeometry(w, h, d);
+    } else if (shape === 'cylinder') {
+      geometry = new THREE.CylinderGeometry(radius, radius, h, 32);
+    } else if (shape === 'cone') {
+      geometry = new THREE.ConeGeometry(radius, h, 32);
+    } else {
+      geometry = new THREE.SphereGeometry(radius, 32, 32);
+    }
+
+    const material = new THREE.MeshPhongMaterial({ 
+      color: 0x0f62fe, 
+      wireframe: false,
+      transparent: true,
+      opacity: 0.9,
+      shininess: 100
+    });
+    
+    const wireframeMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+    const wireframe = new THREE.LineSegments(new THREE.WireframeGeometry(geometry), wireframeMaterial);
+    
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.add(wireframe);
+    scene.add(mesh);
+
+    currentThreeScene = scene;
+
+    function animate() {
+      currentThreeReq = requestAnimationFrame(animate);
+      mesh.rotation.x += 0.01;
+      mesh.rotation.y += 0.01;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    });
+  }
+
+  // ── Plotly Renderer ─────────────────────────────────────────────────────────
+  function renderPlotly(vizData) {
+    const divId = 'plotly-div';
+    const el = document.getElementById(divId);
+    if (!el) return;
+
+    Plotly.purge(divId);
+
+    const funcStr = vizData.function || 'Math.sin(x)';
+    const xRange = vizData.x_range || [-10, 10];
+    
+    // Very simple evaluator (Math.js is better, using Function for demo safeish enough if sanitized, but let's build array)
+    const xValues = [];
+    const yValues = [];
+    const steps = 200;
+    const stepSize = (xRange[1] - xRange[0]) / steps;
+
+    for (let i = 0; i <= steps; i++) {
+      const x = xRange[0] + i * stepSize;
+      xValues.push(x);
+      try {
+        // Safe-ish eval using Math properties directly
+        // Replace x with the actual number
+        const val = eval(funcStr.replace(/x/g, `(${x})`));
+        yValues.push(val);
+      } catch (e) {
+        yValues.push(null);
+      }
+    }
+
+    const trace = {
+      x: xValues,
+      y: yValues,
+      type: 'scatter',
+      mode: 'lines',
+      line: { color: '#0f62fe', width: 3 },
+      name: funcStr
+    };
+
+    const layout = {
+      margin: { t: 40, r: 20, b: 40, l: 40 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      xaxis: { title: 'x', gridcolor: '#e0e0e0', zerolinecolor: '#888' },
+      yaxis: { title: 'y', gridcolor: '#e0e0e0', zerolinecolor: '#888' }
+    };
+
+    Plotly.newPlot(divId, [trace], layout, {responsive: true, displayModeBar: false});
   }
 
 });

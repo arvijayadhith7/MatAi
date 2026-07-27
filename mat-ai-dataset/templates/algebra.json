@@ -1,0 +1,6 @@
+[
+  "Solve for x: {a}x + {b} = {c}",
+  "If the sum of two consecutive integers is {sum}, find the integers.",
+  "Solve the quadratic equation: x^2 + {b}x + {c} = 0",
+  "Factorize the expression: {a}x^2 + {b}x + {c}"
+]

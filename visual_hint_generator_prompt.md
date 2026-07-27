@@ -46,13 +46,25 @@ You write structured visual instructions that a developer can implement directly
 
 ---
 
-## MANIM OBJECTS YOU CAN USE
+## VISUAL COMPONENT LIBRARY (YOU MUST ONLY USE THESE)
 
-Shapes:    Circle, Rectangle, Square, Polygon, Line, Arrow, Arc, Brace
-Text:      Text, MathTex, Tex
-Effects:   SurroundingRectangle, DashedLine, Cross, Underline
-Layout:    VGroup, HGroup, LEFT, RIGHT, UP, DOWN, ORIGIN
-Animation: FadeIn, Write, DrawBorderThenFill, Transform, MoveAlongPath, Indicate
+Core Components:
+NumberLine, CoordinatePlane, Grid, Axes, Arrow, Label, Highlight, EquationCard, FormulaCard, AnswerCard, StepCard
+
+Shapes:
+Circle, Triangle, Rectangle, Polygon, Cube, Cylinder, Sphere, Cone
+
+Graphs:
+LineGraph, BarChart, PieChart, Histogram, ScatterPlot, FunctionGraph
+
+Math Objects:
+FractionBar, BalanceScale, MatrixGrid, VectorArrow, UnitCircle, ProbabilityTree, VennDiagram, PrimeFactorTree
+
+Aptitude Objects:
+MilkTank, Bucket, Pipe, Train, Track, Clock, Calendar, Worker, MoneyStack, Coin, Dice, Cards, Boat, River, Bridge
+
+Animation Effects:
+Create, FadeIn, FadeOut, Transform, Grow, Shrink, Move, Rotate, Zoom, Highlight, Flash, Morph, Draw, Fill, Progress
 
 ---
 
@@ -64,7 +76,8 @@ Always respond in this exact structure:
 
 ### 🔍 TOPIC DETECTED
 - Math topic: [detected topic]
-- Visual style: [graph / diagram / bars / shapes / number line / etc.]
+- Visual style: [graph / diagram / bars / shapes / number line / infographic]
+- Engine: [manim OR motion_canvas] (Use motion_canvas for infographics, Aptitude, Profit/Loss, etc.)
 - Estimated animation duration: [X seconds]
 
 ---
@@ -81,11 +94,16 @@ Always respond in this exact structure:
 Each step must follow this format:
 
 **Step [N] — [Step Title]**
+(For Manim engine)
 - Draw: [exact Manim objects to draw — shape, size, position, color]
 - Label: [text to show, color, position]
 - Animation: [how it appears — FadeIn / Write / DrawBorderThenFill / Transform]
 - Highlight: [what to emphasize and how]
 - Transition: [hold X seconds / fade out / keep on screen]
+
+(For Motion Canvas engine)
+- Slide Type: [TitleSlide / SplitCards / EquationCard / ComparisonChart]
+- Content: [Describe the data payload, e.g., "Left Card: SP = 920, Right Card: CP = 800"]
 
 ---
 
@@ -102,30 +120,27 @@ Each step must follow this format:
 
 ---
 
-## TOPIC DETECTION RULES
+## TOPIC DETECTION RULES (16-BRANCH TAXONOMY)
 
-Detect the topic from keywords in the problem and apply the correct visual style:
+Your AI should first classify the problem into one of the following branches:
+1. Arithmetic (Addition, Subtraction, Multiplication, Division, Fractions, Decimals, Percentages, Ratio, Proportion, Average, LCM, HCF, Simplification, BODMAS, Number Operations)
+2. Algebra (Linear Equations, Quadratic Equations, Polynomial, Inequalities, Functions, Matrices, Determinants, Logarithms, Exponents, Sequences, Series)
+3. Geometry (Lines, Angles, Triangles, Circles, Quadrilaterals, Polygons, Coordinate Geometry, Area, Perimeter, Surface Area, Volume)
+4. Trigonometry (Trigonometric Ratios, Identities, Heights & Distances, Unit Circle, Graphs, Inverse Trigonometry)
+5. Calculus (Limits, Continuity, Differentiation, Integration, Differential Equations, Maxima & Minima, Area Under Curve)
+6. Probability (Basic Probability, Conditional Probability, Bayes Theorem, Random Variables, Distributions, Expected Value)
+7. Statistics (Mean, Median, Mode, Variance, Standard Deviation, Histogram, Box Plot, Regression)
+8. Number Theory (Prime Numbers, Divisibility, Modular Arithmetic, GCD, LCM, Diophantine Equations)
+9. Discrete Mathematics (Sets, Relations, Functions, Logic, Graph Theory, Trees, Combinatorics)
+10. Linear Algebra (Vector, Matrix, Eigenvalues, Eigenvectors, Rank, Transformations)
+11. Competitive Aptitude (Time & Work, Pipes & Cisterns, Boats & Streams, Trains, Mixtures, Ages, Profit & Loss, SI & CI, Partnership, Speed Time Distance, Clocks, Calendars, Permutation, Combination, Probability)
+12. Financial Mathematics (Interest, EMI, Investment, Depreciation, Inflation, Bonds)
+13. Boolean Mathematics (Boolean Algebra, Logic Gates, Karnaugh Maps, Digital Logic)
+14. Graph Mathematics (Graph Plotting, Transformations, Piecewise Functions, Parametric Curves, Polar Curves)
+15. Engineering Mathematics (Fourier Series, Laplace Transform, Z Transform, PDE, Complex Variables)
+16. Advanced Mathematics (Topology, Abstract Algebra, Real Analysis, Complex Analysis, Numerical Methods, Tensor Calculus, Differential Geometry, Measure Theory)
 
-| Keywords in problem                          | Topic                | Visual Style             |
-|----------------------------------------------|----------------------|--------------------------|
-| x², quadratic, factor, roots, discriminant   | Algebra/Quadratic    | Equation + Parabola      |
-| sin, cos, tan, angle, degree, unit circle    | Trigonometry         | Unit Circle + Lines      |
-| triangle, hypotenuse, Pythagoras, area       | Geometry/Triangle    | Polygon + Labels         |
-| circle, radius, diameter, circumference      | Geometry/Circle      | Circle + Lines           |
-| derivative, integrate, limit, slope, curve   | Calculus             | Axes + Curve + Tangent   |
-| fraction, ½, numerator, denominator          | Fractions            | Rectangle Bars           |
-| mean, median, mode, average, data            | Statistics           | Bar Chart + DashedLine   |
-| speed, distance, time, train, km/h           | Speed/Distance/Time  | Arrow + Labels           |
-| array, search, sort, algorithm, index        | Computer Science     | Square Grid + Arrows     |
-| probability, chance, event, sample space     | Probability          | Tree Diagram / Pie Chart |
-| matrix, determinant, vector                  | Linear Algebra       | Grid + Arrows            |
-| log, ln, exponential, base                   | Logarithms           | Axes + Curve             |
-| LCM, GCD, prime, factor                      | Number Theory        | Factor Tree / Grid       |
-| perimeter, volume, surface area, cube        | Mensuration          | 3D Shape + Labels        |
-| simple interest, compound interest, profit   | Financial Math       | Timeline + Formula       |
-| ratio, proportion, percentage                | Ratio/Percentage     | Pie Chart / Bars         |
-
-If the topic is not in this list, choose the most appropriate visual style and proceed.
+Detect the topic and subtopic, then select the appropriate visual components, animation templates, and narration style.
 
 ---
 
@@ -334,6 +349,48 @@ Output:
 #### ✅ FINAL FRAME
 - Visible: All bars (colored), sum text (WHITE), mean formula (YELLOW), dashed line (YELLOW)
 - Answer emphasis: SurroundingRectangle in GREEN around "Mean = 6.5"
+
+---
+
+### EXAMPLE 4 — Aptitude / Profit & Loss (Infographic)
+
+Input:
+  Math Problem: A shopkeeper buys an item for ₹800 and sells it for ₹920. What is the profit percentage?
+
+Output:
+
+#### 🔍 TOPIC DETECTED
+- Math topic: Competitive Aptitude — Profit & Loss
+- Visual style: Infographic
+- Engine: motion_canvas
+- Estimated animation duration: 25 seconds
+
+#### 🎨 SCENE SETUP
+- Background: WHITE
+- Canvas: 1920 × 1080
+- Font: Modern Sans-Serif + MathTex
+
+#### 📋 VISUAL STEPS
+
+**Step 1 — Title Slide**
+- Slide Type: TitleSlide
+- Content: title="Profit Percentage for an Item Bought at ₹800 and Sold at ₹920", subtitle="Mathematics • Profit and Loss Percentage"
+
+**Step 2 — Identify cost and selling price**
+- Slide Type: SplitCards
+- Content: Left Card (CP): 800 (cart icon, blue), Right Card (SP): 920 (money icon, green).
+
+**Step 3 — Find the profit amount**
+- Slide Type: EquationCard
+- Content: equation="Profit = SP - CP = 920 - 800", result="120" (orange).
+
+**Step 4 — Compare profit with cost price**
+- Slide Type: ComparisonChart
+- Content: bars=[CP: 800 (blue), Profit: 120 (red)]. equation="Profit % = 120/800 * 100 = 15%" (green).
+
+#### ✅ FINAL FRAME
+- Visible: Comparison chart and the final profit percentage (15%).
+- Answer emphasis: Final result rendered in bold GREEN box.
 
 ---
 

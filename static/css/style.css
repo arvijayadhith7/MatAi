@@ -587,7 +587,7 @@ input:checked + .slider:before {
 
 .solution-content p {
   padding-left: 36px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   margin-top: -10px;
   font-size: 0.9rem;
 }

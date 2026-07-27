@@ -6,7 +6,7 @@
   <title>Dashboard - MatAI</title>
   <meta name="description" content="MatAI Workspace — AI-powered math solver with step-by-step explanations, animated Manim videos, and visual infographic cards.">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
   
   <!-- KaTeX core CSS and JS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
@@ -520,6 +520,6 @@
 
   </main>
 
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', path='js/main.js') }}"></script>
 </body>
 </html>

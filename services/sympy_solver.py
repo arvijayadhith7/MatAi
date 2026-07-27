@@ -51,9 +51,9 @@ Code:"""
         code_content = re.sub(r"^```", "", code_content).strip()
         code_content = re.sub(r"```$", "", code_content).strip()
 
-        # Execute code safely inside a dict context
-        local_context = {"sp": sp, "sp_result": None}
-        exec(code_content, globals(), local_context)
+        # Execute code safely inside AST sandbox
+        from services.security.sandbox import safe_execute_code
+        local_context = safe_execute_code(code_content, timeout_seconds=5.0, initial_local_vars={"sp": sp, "sp_result": None})
 
         result = local_context.get("result", "")
         formula = local_context.get("formula", "")

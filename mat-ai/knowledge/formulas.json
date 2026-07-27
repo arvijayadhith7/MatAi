@@ -1,0 +1,15 @@
+{
+    "Time and Work": [
+        {"name": "Work Rate", "formula": "1 / Days"},
+        {"name": "Total Work", "formula": "Rate * Time"}
+    ],
+    "Mixture": [
+        {"name": "Remaining Quantity", "formula": "Q * (1 - R/Q)^n"}
+    ],
+    "Distance": [
+        {"name": "Distance", "formula": "Speed * Time"}
+    ],
+    "Probability": [
+        {"name": "Probability", "formula": "Favorable / Total"}
+    ]
+}

@@ -1,5 +1,6 @@
 from manim import *
 class MyScene(Scene):
     def construct(self):
-        circle = Circle()
-        self.play(Create(circle))
+        t = Text("Hello")
+        self.play(FadeIn(t))
+        self.wait(1)

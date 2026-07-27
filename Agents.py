@@ -1,586 +1,669 @@
 # -*- coding: utf-8 -*-
 """
-Agents.py v3 — AI Teacher Engine
-Transforms MatAI from a formula-slideshow solver into a personalized AI tutor.
-Generates narrative-driven visual hints (STORY → INSIGHT → MATH),
-adaptive animation scripts, and comprehension quizzes.
+agents.py v5 — Chain-of-Thought Fallback Solver
+Fix: Word problems now use CoT reasoning → extract answer → verify → then JSON
+This prevents hallucinated numbers like 25.6 instead of 17.78
 """
 import os, re, json
 from dotenv import load_dotenv
-from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 
 load_dotenv()
 
 from llm_client import NvidiaNimLLM
-from toon_encoder import toon_encode_for_prompt
 
-def _get_llm(temperature=0.2):
+def _get_llm(temperature=0.1):
     return NvidiaNimLLM(temperature=temperature)
 
 def _safe_print(label, text):
     safe = str(text).encode("utf-8", errors="replace").decode("utf-8")
-    print(f"[{label}] {safe[:300]}")
+    print(f"[{label}] {safe[:400]}")
 
 def _safe_parse_json(raw):
     raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
     if '<think>' in raw:
         raw = raw.split('<think>')[0].strip()
     raw = raw.strip()
-
-    # Auto-fix "visual_hints": { "string1", "string2" } into a list [ "string1", "string2" ]
-    match_vh = re.search(r'"visual_hints"\s*:\s*\{\s*(?:"[^"]*"\s*,\s*)*"[^"]*"\s*\}', raw, re.DOTALL)
-    if match_vh:
-        span = match_vh.span()
-        sub = raw[span[0]:span[1]]
-        sub_fixed = sub.replace('{', '[', 1)
-        last_brace = sub_fixed.rfind('}')
-        if last_brace != -1:
-            sub_fixed = sub_fixed[:last_brace] + ']' + sub_fixed[last_brace+1:]
-        raw = raw[:span[0]] + sub_fixed + raw[span[1]:]
-
     raw = re.sub(r'^```(?:json)?', '', raw, flags=re.IGNORECASE).strip()
     raw = re.sub(r'```$', '', raw).strip()
     match = re.search(r'\{.*\}', raw, re.DOTALL)
     if match:
         raw = match.group(0)
-
-    parsed = json.loads(raw, strict=False)
-
-    # Ensure solution_steps and visual_hints are formatted as strings if they are lists
-    if isinstance(parsed.get("solution_steps"), list):
-        parsed["solution_steps"] = "\n".join(parsed["solution_steps"])
-    if isinstance(parsed.get("visual_hints"), list):
-        parsed["visual_hints"] = "\n".join(parsed["visual_hints"])
-
+        
+    try:
+        parsed = json.loads(raw, strict=False)
+    except json.decoder.JSONDecodeError:
+        # Fix unescaped backslashes in LaTeX (e.g., \sum, \frac) for JSON parser
+        raw = raw.replace('\\', '\\\\').replace('\\\\"', '\\"')
+        parsed = json.loads(raw, strict=False)
+        
+    if "problem_description" not in parsed and "summary" in parsed:
+        parsed["problem_description"] = parsed["summary"]
+    if "solution_steps" not in parsed and "steps" in parsed:
+        parsed["solution_steps"] = "\n".join([
+            f"{s['label']}: {s['math']} — {s['explanation']}"
+            for s in parsed["steps"]
+        ])
     return parsed
 
-# ── STORY-BASED VISUAL HINT TEMPLATES ─────────────────────────────────────────
-# These force the LLM to generate NARRATIVE scenes, not formula slideshows.
-# Structure: STORY PHASE → INSIGHT PHASE → MATH PHASE
 
-VISUAL_HINT_EXAMPLES = """
-EXAMPLE VISUAL HINTS BY TOPIC — use these as your template.
-Every hint MUST follow the 3-ACT structure: STORY PHASE → INSIGHT PHASE → MATH PHASE.
+# ══════════════════════════════════════════════════════════════════════════════
+# SYMPY SOLVER (unchanged — correct for symbolic math)
+# ══════════════════════════════════════════════════════════════════════════════
 
-ALGEBRA / EQUATIONS (e.g. solve 2x + 4 = 10):
-  "STORY PHASE: Build a balance scale scene.
-   Draw a Triangle at bottom-center as the fulcrum.
-   Draw a horizontal Line on top as the beam.
-   On the LEFT side: draw 2 small Square boxes labeled 'x' and 4 small Circle weights.
-   On the RIGHT side: draw 10 small Circle weights.
-   Narration text at bottom: 'Imagine a perfectly balanced scale.'
-   Wait 3 seconds for the student to absorb.
+def solve_with_sympy(problem: str) -> dict:
+    try:
+        import sympy as sp
+        from sympy.parsing.sympy_parser import (
+            parse_expr, standard_transformations,
+            implicit_multiplication_application
+        )
+        transformations = (
+            standard_transformations + (implicit_multiplication_application,)
+        )
+        x, y, z, t, n = sp.symbols('x y z t n')
+        p = problem.lower().strip()
 
-   INSIGHT PHASE: Animate removing 4 Circle weights from BOTH sides simultaneously.
-   The scale stays balanced. Show narration: 'Remove equal weight from both sides — it stays balanced!'
-   Highlight the remaining objects: 2 boxes on left, 6 weights on right.
-   Wait 2 seconds.
+        # Differentiation
+        diff_match = re.search(
+            r"(?:differentiate|derivative of|d/dx(?:\s*of)?)\s+(.+?)(?:\s+with respect to\s+(\w))?$",
+            p, re.IGNORECASE
+        )
+        if diff_match:
+            expr_str = diff_match.group(1).strip()
+            var_str  = diff_match.group(2) or "x"
+            var      = sp.Symbol(var_str)
+            expr     = parse_expr(expr_str, transformations=transformations,
+                                  local_dict={"x":x,"y":y,"z":z,"t":t,"n":n,"e":sp.E,"pi":sp.pi})
+            result   = sp.simplify(sp.diff(expr, var))
+            return {
+                "success": True, "answer_latex": sp.latex(result),
+                "answer_numeric": str(result), "method": "differentiation",
+                "steps_sympy": _sympy_diff_steps(expr, var), "error": None
+            }
 
-   MATH PHASE: FadeOut the scale scene.
-   Show the equation: '2x + 4 = 10' in WHITE at top.
-   Show step: 'Subtract 4 from both sides' in YELLOW.
-   Show: '2x = 6' in YELLOW.
-   Show: 'x = 3' in GREEN with SurroundingRectangle."
+        # Integration
+        int_match = re.search(
+            r"(?:integrate|integral of|∫)\s+(.+?)(?:\s+(?:dx|dy|dz|dt))?(?:\s+from\s+([\d\.\-]+)\s+to\s+([\d\.\-]+))?$",
+            p, re.IGNORECASE
+        )
+        if int_match:
+            expr_str = int_match.group(1).strip()
+            lo, hi   = int_match.group(2), int_match.group(3)
+            expr     = parse_expr(expr_str, transformations=transformations,
+                                  local_dict={"x":x,"y":y,"z":z,"t":t,"n":n,"e":sp.E,"pi":sp.pi})
+            if lo and hi:
+                result = sp.integrate(expr, (x, float(lo), float(hi)))
+                method = f"definite_integral_{lo}_to_{hi}"
+            else:
+                result = sp.integrate(expr, x)
+                method = "indefinite_integral"
+            result_s  = sp.simplify(result)
+            latex_ans = sp.latex(result_s) + ("" if lo else " + C")
+            return {
+                "success": True, "answer_latex": latex_ans,
+                "answer_numeric": str(result_s), "method": method,
+                "steps_sympy": [], "error": None
+            }
 
-TRIGONOMETRY / UNIT CIRCLE (e.g. find sin 35°):
-  "STORY PHASE: Build a Ferris wheel scene.
-   Draw a large Circle as the wheel. Draw small Circle 'cabins' at 0°, 90°, 180°, 270°.
-   Draw a DashedLine as the ground.
-   Animate one cabin moving along the wheel to 35°.
-   Narration: 'How HIGH above the ground is this cabin?'
-   Wait 3 seconds.
+        # Factor
+        factor_match = re.search(r"(?:factor|factorize)\s+(.+?)$", p, re.IGNORECASE)
+        if factor_match:
+            expr_str = factor_match.group(1).strip()
+            expr     = parse_expr(expr_str, transformations=transformations,
+                                  local_dict={"x":x,"y":y,"z":z})
+            result   = sp.factor(expr)
+            return {
+                "success": True, "answer_latex": sp.latex(result),
+                "answer_numeric": str(result), "method": "factor",
+                "steps_sympy": [], "error": None
+            }
 
-   INSIGHT PHASE: Draw a vertical Line from the cabin down to the ground in RED.
-   Label it 'height = sin(θ)'. Draw a horizontal line from center to the projection.
-   Narration: 'The height of any point on a circle IS the sine of the angle!'
-   Wait 2 seconds.
+        # Solve equation
+        eq_match = re.search(r"(?:solve\s+)?(.+?)(?:\s+for\s+(\w))?$", p, re.IGNORECASE)
+        is_eq    = "=" in p
+        has_solve = p.startswith("solve")
+        if eq_match and (is_eq or has_solve):
+            eq_str  = eq_match.group(1).strip()
+            var_str = eq_match.group(2) or "x"
+            var     = sp.Symbol(var_str)
+            if "=" in eq_str:
+                lhs, rhs = eq_str.split("=", 1)
+                lhs_e = parse_expr(lhs.strip(), transformations=transformations,
+                                   local_dict={"x":x,"y":y,"z":z})
+                rhs_e = parse_expr(rhs.strip(), transformations=transformations,
+                                   local_dict={"x":x,"y":y,"z":z})
+                equation = sp.Eq(lhs_e, rhs_e)
+            else:
+                lhs_e    = parse_expr(eq_str, transformations=transformations,
+                                      local_dict={"x":x,"y":y,"z":z})
+                equation = sp.Eq(lhs_e, 0)
+            solutions = sp.solve(equation, var)
+            if not solutions:
+                return {"success": False, "answer_latex": "", "answer_numeric": "",
+                        "method": "solve", "steps_sympy": [], "error": "No solution"}
+            latex_ans = ",\\quad ".join([f"{var_str} = {sp.latex(s)}" for s in solutions])
+            return {
+                "success": True, "answer_latex": latex_ans,
+                "answer_numeric": str(solutions), "method": "equation_solve",
+                "steps_sympy": _sympy_solve_steps(equation, var, solutions), "error": None
+            }
 
-   MATH PHASE: FadeOut the Ferris wheel.
-   Draw a clean unit circle. Mark 35°. Draw the vertical projection.
-   Show calculation: 'sin(35°) ≈ 0.574' in GREEN with SurroundingRectangle."
+        # Limits
+        lim_match = re.search(
+            r"limit of\s+(.+?)\s+as\s+(\w)\s+(?:approaches|->|→)\s+([\w\d\.\-\+∞]+)",
+            p, re.IGNORECASE
+        )
+        if lim_match:
+            expr_str = lim_match.group(1).strip()
+            var_str  = lim_match.group(2)
+            pt_str   = lim_match.group(3).strip()
+            var      = sp.Symbol(var_str)
+            expr     = parse_expr(expr_str, transformations=transformations,
+                                  local_dict={"x":x,"y":y,"z":z,"e":sp.E,"pi":sp.pi})
+            pt_map   = {"inf":sp.oo,"infinity":sp.oo,"∞":sp.oo,"-inf":-sp.oo,"0":sp.Integer(0)}
+            pt       = pt_map.get(pt_str.lower(), parse_expr(pt_str))
+            result   = sp.limit(expr, var, pt)
+            return {
+                "success": True, "answer_latex": sp.latex(result),
+                "answer_numeric": str(result), "method": "limit",
+                "steps_sympy": [], "error": None
+            }
 
-FRACTIONS / ARITHMETIC (e.g. 1/2 + 1/3):
-  "STORY PHASE: Build a pizza sharing scene.
-   Draw 2 Circle 'pizzas' side by side.
-   First pizza: draw a Line cutting it in half, shade one half in BLUE.
-   Label: 'You eat 1/2'.
-   Second pizza: draw 2 Lines cutting it in thirds, shade one third in GREEN.
-   Label: 'Friend eats 1/3'.
-   Narration: 'How much pizza was eaten in total?'
-   Wait 3 seconds.
+        # Arithmetic
+        arith_match = re.search(r"^([\d\s\+\-\*\/\(\)\^\.\%]+)$", p.replace("^","**"))
+        if arith_match:
+            result = sp.sympify(arith_match.group(1))
+            return {
+                "success": True, "answer_latex": sp.latex(result),
+                "answer_numeric": str(float(result)), "method": "arithmetic",
+                "steps_sympy": [], "error": None
+            }
 
-   INSIGHT PHASE: Draw a third Circle below. Cut it into 6 equal slices.
-   Narration: 'To compare, cut both into the SAME number of slices — 6 each!'
-   Shade 3 slices BLUE (= 1/2) and 2 slices GREEN (= 1/3).
-   Count total: 5 out of 6 shaded.
-   Wait 2 seconds.
+        return {"success": False, "answer_latex": "", "answer_numeric": "",
+                "method": "unsupported", "steps_sympy": [], "error": "Pattern not matched"}
 
-   MATH PHASE: FadeOut pizza scene.
-   Show: '1/2 + 1/3' in WHITE.
-   Show: '= 3/6 + 2/6' in YELLOW.
-   Show: '= 5/6' in GREEN with SurroundingRectangle."
+    except Exception as e:
+        return {"success": False, "answer_latex": "", "answer_numeric": "",
+                "method": "error", "steps_sympy": [], "error": str(e)}
 
-SPEED / DISTANCE / TIME:
-  "STORY PHASE: Build a train scene.
-   Draw a long Rectangle(width=4, height=0.8, color=BLUE) as the train body.
-   Add 2 small Circle(radius=0.25, color=WHITE) as wheels underneath.
-   Draw a DashedLine across the screen as the track.
-   Draw a stick figure person: Circle(radius=0.15) head + Line body, standing near the track.
-   Animate the train sliding RIGHT along the track past the person.
-   Show a timer counting up: '1s... 2s... 3s...' as the train moves.
-   Narration: 'The train takes 12 seconds to completely pass this man.'
-   Wait 3 seconds.
 
-   INSIGHT PHASE: Freeze the scene. Draw a Brace under the train labeled 'Train Length = L'.
-   Draw an Arrow showing the distance traveled.
-   Narration: 'In 12 seconds, the train covered exactly its own length. So Distance = Length!'
-   Wait 2 seconds.
+def _sympy_diff_steps(expr, var):
+    import sympy as sp
+    steps = []
+    try:
+        for term in sp.Add.make_args(sp.expand(expr)):
+            d = sp.diff(term, var)
+            steps.append({
+                "label": f"Differentiate {sp.latex(term)}",
+                "math": f"\\frac{{d}}{{d{var}}}\\left({sp.latex(term)}\\right) = {sp.latex(d)}",
+                "explanation": f"Apply power rule to {sp.latex(term)}"
+            })
+    except Exception:
+        pass
+    return steps
 
-   MATH PHASE: FadeOut the scene.
-   Show: 'Speed = Distance ÷ Time' in WHITE.
-   Show: 'Speed = 180 ÷ 12' in YELLOW.
-   Show: 'Speed = 15 m/s' in GREEN with SurroundingRectangle."
 
-GEOMETRY / TRIANGLES (e.g. find area of triangle):
-  "STORY PHASE: Draw a house scene.
-   Rectangle(width=3, height=2) as the house body.
-   Polygon (triangle) on top as the roof.
-   Narration: 'How much material do we need for this triangular roof?'
-   Wait 3 seconds.
+def _sympy_solve_steps(equation, var, solutions):
+    import sympy as sp
+    steps = []
+    try:
+        steps.append({
+            "label": "Original equation",
+            "math": sp.latex(equation),
+            "explanation": "Start with the equation as given"
+        })
+        for sol in solutions:
+            steps.append({
+                "label": f"Solution",
+                "math": f"{var} = {sp.latex(sol)}",
+                "explanation": f"Value that satisfies the equation"
+            })
+    except Exception:
+        pass
+    return steps
 
-   INSIGHT PHASE: Separate the triangle from the house. Enlarge it.
-   Draw a DashedLine for the height from apex to base.
-   Label base 'b' and height 'h' with Brace objects.
-   Narration: 'The area of any triangle needs just two measurements: base and height.'
-   Wait 2 seconds.
 
-   MATH PHASE: FadeOut the house.
-   Show formula: 'Area = ½ × base × height' in WHITE.
-   Substitute values and solve."
+# ══════════════════════════════════════════════════════════════════════════════
+# FIX: SYMPY SCRIPT FALLBACK for word problems
+# Stage 1 — Generate a SymPy Python script to solve the word problem
+# Stage 2 — Execute the script to get the verified mathematical answer
+# Stage 3 — JSON formatting with verified answer
+# ══════════════════════════════════════════════════════════════════════════════
 
-CALCULUS / DERIVATIVES:
-  "STORY PHASE: Draw a hill scene.
-   Use FunctionGraph to draw a curve (the hill).
-   Draw a small Circle 'ball' on the curve.
-   Animate the ball rolling along the curve.
-   Narration: 'How steep is the hill at this exact point?'
-   Wait 3 seconds.
+_SYMPY_CODE_PROMPT = PromptTemplate.from_template(
+"""You are an expert math AI. The user has provided a word problem.
+Your task is to write a self-contained Python script using the 'sympy' or 'math' libraries that mathematically solves the problem.
 
-   INSIGHT PHASE: Draw a tangent Line at the ball's position.
-   Narration: 'The steepness at any point IS the derivative — the slope of this tangent line!'
-   Show the tangent line rotating as the ball moves to show slope changes.
-   Wait 2 seconds.
+PROBLEM: {problem}
+TOPIC: {topic}
 
-   MATH PHASE: FadeOut the hill.
-   Show the function and derivative calculation step by step."
+Write a function named exactly `solve()` that calculates and returns the final numerical answer as a string or number.
+Do NOT print the answer, just return it from `solve()`.
+Do NOT import os, subprocess, or sys.
+
+Example format:
+```python
+import sympy as sp
+def solve():
+    # define symbols, equations, solve
+    x = sp.Symbol('x')
+    eq = sp.Eq(2*x + 5, 15)
+    ans = sp.solve(eq, x)[0]
+    return str(ans)
+```
+
+Return ONLY the Python code block.
+
+VERIFICATION RULE (MANDATORY):
+After every major calculation:
+1. Check whether the result is logically valid.
+2. If Total Work > 1, stop further calculations.
+3. Explain why the result is impossible.
+4. Never output negative remaining work or negative days (Note: Negative numbers ARE perfectly valid and allowed for pure algebraic roots, coordinates, or standard math solutions).
+5. Produce a verification section before the final answer.
+(If the problem is impossible or results in negative days/work, your script must return a string explaining why it is impossible.)
+""")
+
+_JSON_FORMAT_PROMPT = PromptTemplate.from_template(
+"""You are MatAI. Format this solved math problem as clean JSON for a student.
+
+PROBLEM: {problem}
+TOPIC: {topic}
+RENDERER: {renderer}
+VERIFIED ANSWER (this is mathematically confirmed — use EXACTLY this): {verified_answer}
+PYTHON CODE USED TO SOLVE (use this logic to write the steps): {cot_output}
+
+Return ONLY valid JSON. No markdown. No fences. Exact structure:
+{{
+  "summary": "one sentence plain English answer using the verified answer",
+  "steps": [
+    {{
+      "label": "Step N: Short title (5 words max)",
+      "math": "valid LaTeX for this step",
+      "explanation": "simple English why (max 15 words)"
+    }}
+  ],
+  "final_answer": "{verified_answer}",
+  "topic": "{topic}",
+  "problem_description": "{problem}",
+  "visual_hints": "If renderer=manim, put STORY PHASE, INSIGHT PHASE, MATH PHASE here. Otherwise empty.",
+  "visualization_data": "If renderer=threejs, output JSON like {{'shape':'sphere', 'radius':5}}. If plotly, output JSON like {{'function':'Math.sin(x)', 'x_range':[-10,10]}}. Otherwise null."
+}}
+
+CRITICAL RULES:
+- "final_answer" must be EXACTLY: {verified_answer}
+- Steps must follow the working above — do NOT invent different numbers
+- Each step shows ONE operation only
+- 3 to 5 steps total
+- LaTeX in "math" field must be valid
+- CALCULATE and SIMPLIFY all arithmetic in the math field. Do NOT leave long uncalculated chains like `(40/60) * (40/60) * 60`. You must compute the intermediate values (e.g., `26.67`).
+- For Three.js (3D geometry): supported shapes are 'sphere', 'cube', 'cylinder', 'cone', 'cuboid'. Provide dimensions (radius, width, height, depth) based on the problem.
+- For Plotly (graphs): provide the math string formatted for Math.js evaluation.
+- For Motion Canvas (infographics): supported renderer is 'motion_canvas'. Provide the statistical data points in the steps array.
+
+VERIFICATION RULE (MANDATORY):
+After every major calculation:
+1. Check whether the result is logically valid.
+2. If Total Work > 1, stop further calculations.
+3. Explain why the result is impossible.
+4. Never output negative remaining work or negative days (Note: Negative numbers ARE perfectly valid and allowed for pure algebraic roots, coordinates, or standard math solutions).
+5. Produce a verification section before the final answer (add it as an extra step).
+
+VISUAL_HINTS topic guide:
+- Mixture/ratio problems → draw containers (Rectangle) with colored liquid levels
+- Speed/distance → draw a road with moving Rectangle vehicle
+- Percentage → draw a bar divided into 100 parts, shade relevant portion
+- Profit/loss → draw two price tags (Rectangle) showing cost vs selling price
+- Age problems → draw a timeline (NumberLine) with markers
+- Geometry → draw the actual shape first
+- Algebra → draw a balance scale
 """
+)
 
-# ── STUDENT PROFILE ADAPTATION RULES ─────────────────────────────────────────
-STUDENT_ADAPTATION_RULES = """
-STUDENT PROFILE ADAPTATION — adjust your visual hints based on this data:
 
-Student Level: {current_level}
-Learning Pace: {learning_pace}
-Learning Style: {learning_style}
-Weak Topics: {weak_topics}
-Common Errors: {common_errors}
+def _execute_sympy_code(code_str: str) -> str:
+    """Safely execute the LLM-generated Python script."""
+    # Security filters
+    if any(forbidden in code_str for forbidden in ['os.', 'subprocess', 'sys.', 'open(', 'eval(']):
+        return "Error: Code rejected for security reasons."
+        
+    code_str = re.sub(r'```python|```', '', code_str, flags=re.IGNORECASE).strip()
+    if '<think>' in code_str:
+        code_str = code_str.split('</think>')[-1].strip()
+        
+    local_vars = {}
+    try:
+        # Run code in restricted environment
+        exec(code_str, {"__builtins__": __builtins__, "math": __import__('math')}, local_vars)
+        if 'solve' in local_vars:
+            result = local_vars['solve']()
+            return str(result)
+        return "Error: solve() function not defined in output."
+    except Exception as e:
+        return f"Execution Error: {str(e)}"
 
-ADAPTATION RULES:
-| Condition | What to Change |
-|-----------|---------------|
-| Level = Beginner | Use MORE story steps, add extra narration, explain every "why" |
-| Level = Advanced | SKIP the story phase, go straight to INSIGHT, add shortcut methods |
-| Pace = slow | Add extra wait times, break complex steps into smaller sub-steps |
-| Pace = fast | Compress steps, fewer narration pauses |
-| Style = visual | Emphasize diagrams and shapes, minimize on-screen text |
-| Common errors include sign mistakes | Add a "⚠️ WATCH OUT" step highlighting the sign issue |
-| Common errors include skipping steps | Break each step into explicit sub-steps, add recap |
-"""
+def _sympy_script_solver(problem: str, topic: str, renderer: str) -> dict:
+    """
+    Three-stage solver for word problems where Regex SymPy fails:
+    1. Write Python script to solve problem mathematically
+    2. Execute script to get verified answer
+    3. Format into JSON using the verified answer
+    """
+    llm_reason = _get_llm(temperature=0.1)   # Low temp for accurate code
+    llm_format = _get_llm(temperature=0.15)  # Slightly higher for natural language
 
-# ── Pre-processor prompt ──────────────────────────────────────────────────────
-_PREPROCESS_PROMPT = PromptTemplate.from_template(
-"""You are MatAI's AI Teacher — a visual storytelling expert who teaches math through narrative and visual metaphors. Analyze the student's question and produce structured output for a personalized math animation.
+    # ── Stage 1: Generate SymPy Code ────────────────────────────────
+    _safe_print("SymPy-Gen", f"Generating SymPy script for: {problem[:80]}")
 
-{visual_hint_examples}
+    code_raw = llm_reason.invoke(_SYMPY_CODE_PROMPT.format(
+        problem=problem,
+        topic=topic
+    )).content
 
-{student_adaptation}
+    _safe_print("SymPy-Code", code_raw[:300])
 
----
-COLOR RULES:
-| Purpose                  | Color       |
-|--------------------------|-------------|
-| Main equation / formula  | WHITE       |
-| Key variable / highlight | BLUE        |
-| Steps / working          | YELLOW      |
-| Warning / important note | ORANGE      |
-| Final answer             | GREEN       |
-| Error / cancellation     | RED         |
-| Axis / grid              | GRAY        |
-| Background               | BLACK       |
+    # ── Stage 2: Execute script to extract verified answer ───────────
+    _safe_print("SymPy-Exec", "Executing generated script...")
+    verified_answer = _execute_sympy_code(code_raw)
+    
+    # If script fails, fallback gracefully
+    if "Error:" in verified_answer:
+        _safe_print("SymPy-Exec-Fail", verified_answer)
+        verified_answer = "Failed to solve mathematically."
 
-MANIM OBJECTS YOU CAN USE:
-- Shapes: Circle, Rectangle, Square, Polygon, Line, Arrow, Arc, Brace, DashedLine
-- Text: Text, MathTex, Tex (Use Text for narration and labels)
-- Effects: SurroundingRectangle, Cross, Underline
-- Layout: VGroup, HGroup, LEFT, RIGHT, UP, DOWN, ORIGIN
-- Animation: FadeIn, FadeOut, Write, DrawBorderThenFill, Transform, MoveAlongPath, Indicate, Create
+    _safe_print("SymPy-Answer", verified_answer)
+
+    # ── Stage 3: Format into JSON with verified answer ───────────────
+    _safe_print("CoT-Stage3", "Formatting into JSON...")
+
+    json_raw = llm_format.invoke(_JSON_FORMAT_PROMPT.format(
+        problem=problem,
+        topic=topic,
+        renderer=renderer,
+        verified_answer=verified_answer,
+        cot_output=code_raw[:2000]  # Pass the code logic so it can explain it
+    )).content
+
+    _safe_print("CoT-Stage3-JSON", json_raw[:300])
+
+    result = _safe_parse_json(json_raw)
+
+    # Force the verified answer
+    result["final_answer"] = verified_answer
+    result["cot_reasoning"] = code_raw
+
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# STEP 2 — Route to correct solver
+# ══════════════════════════════════════════════════════════════════════════════
+
+_EXPLAIN_WITH_VERIFIED = PromptTemplate.from_template(
+"""You are MatAI, a math tutor. A computer algebra system already solved this problem.
+Your ONLY job is to explain the solution steps clearly. Do NOT recompute. Do NOT change the answer.
+
+PROBLEM: {problem}
+TOPIC: {topic}
+RENDERER: {renderer}
+VERIFIED CORRECT ANSWER (from SymPy — trust this, do not change it): {verified_answer}
+SYMPY INTERMEDIATE STEPS: {sympy_steps}
+
+Return ONLY valid JSON. No markdown. No fences. Exact structure:
+{{
+  "summary": "one sentence plain English — what the answer is",
+  "steps": [
+    {{
+      "label": "Step N: Short title (5 words max)",
+      "math": "valid LaTeX for this step",
+      "explanation": "simple English — why we do this (max 15 words)"
+    }}
+  ],
+  "final_answer": "{verified_answer}",
+  "topic": "{topic}",
+  "problem_description": "{problem}",
+  "visual_hints": "If renderer=manim, put STORY PHASE, INSIGHT PHASE, MATH PHASE here. Otherwise empty.",
+  "visualization_data": "If renderer=threejs, output JSON like {{'shape':'sphere', 'radius':5}}. If plotly, output JSON like {{'function':'Math.sin(x)', 'x_range':[-10,10]}}. Otherwise null."
+}}
 
 RULES:
-- KEEP IT SIMPLE: A good visual metaphor uses 2-3 clean shapes max. Do not clutter the screen with dozens of pipes, arrows, and labels.
-- SHAPE SIZES: NEVER suggest a shape with height > 3.0 or width > 6.0.
-- STEP-BY-STEP: Your visual hints MUST introduce elements sequentially. Say "FadeIn the tank. Wait. Then FadeIn pipe A. Wait."
-- LABEL PLACEMENT: NEVER place labels at ORIGIN if a shape is there. Use `.next_to(Y, UP)` or `.next_to(Y, DOWN)`.
-- MATH LAYOUT: All mathematical steps MUST be in a vertical VGroup using `.arrange(DOWN)`.
-- Always end with a green SurroundingRectangle around the final answer.
-- Do NOT show all steps at once — clear previous elements with FadeOut before new phases.
-- HEIGHT & SCREEN CONSTRAINT: Max 3 lines of math on screen at once.
-- NARRATION TEXT: Include narration text instructions (what the "teacher voice" would say at each moment).
+- "final_answer" must be exactly: {verified_answer}
+- 3 to 6 steps
+- Each step ONE operation
+- Valid LaTeX in "math" field
+- For Three.js (3D geometry): supported shapes are 'sphere', 'cube', 'cylinder', 'cone', 'cuboid'. Provide dimensions (radius, width, height, depth) based on the problem.
+- For Plotly (graphs): provide the math string formatted for Math.js evaluation.
+- STORY PHASE (if manim): use actual shapes (Rectangle, Circle, Polygon, NumberLine, Axes)
 
-CRITICAL 3-ACT STRUCTURE:
-Your "visual_hints" MUST follow this exact structure:
-1. STORY PHASE — A real-world visual metaphor that makes the concept tangible
-2. INSIGHT PHASE — The "aha moment" that bridges the story to the math
-3. MATH PHASE — The actual calculation, clean and well-laid-out
+VERIFICATION RULE (MANDATORY):
+After every major calculation:
+1. Check whether the result is logically valid.
+2. If Total Work > 1, stop further calculations.
+3. Explain why the result is impossible.
+4. Never output negative remaining work or negative days (Note: Negative numbers ARE perfectly valid and allowed for pure algebraic roots, coordinates, or standard math solutions).
+5. Produce a verification section before the final answer (add it as an extra step).
+""")
 
----
 
-Now analyze this question: {question}
+def explain_verified_solution(problem: str, topic: str, renderer: str, sympy_result: dict) -> dict:
+    """
+    Route to correct solver based on what SymPy returned.
+    SymPy success → LLM explains only
+    SymPy fail    → 3-stage CoT solver
+    """
+    llm = _get_llm(temperature=0.1)
 
-Return ONLY a raw JSON object — no markdown, no explanation, no code fences.
+    if sympy_result["success"]:
+        # SymPy solved it — LLM only explains
+        _safe_print("Solver", "SymPy success — LLM explaining only")
+        sympy_steps_str = json.dumps(sympy_result.get("steps_sympy", []), ensure_ascii=False)
+        verified = sympy_result["answer_latex"]
+        raw = llm.invoke(_EXPLAIN_WITH_VERIFIED.format(
+            problem=problem,
+            topic=topic,
+            renderer=renderer,
+            verified_answer=verified,
+            sympy_steps=sympy_steps_str
+        )).content
+        _safe_print("Explain", raw[:200])
+        return _safe_parse_json(raw)
 
-The "visual_hints" field is the MOST IMPORTANT field.
-It MUST start with "STORY PHASE:" and contain all three acts.
-Be specific about: shape types, colors, positions, labels, narration text, wait times.
+    else:
+        # SymPy regex failed — use SymPy code generator solver for word problems
+        _safe_print("Solver", f"SymPy regex failed ({sympy_result['error']}) — using SymPy script fallback")
+        return _sympy_script_solver(problem, topic, renderer)
 
-Return this exact schema:
+
+# ══════════════════════════════════════════════════════════════════════════════
+# STEP 3 — Classify
+# ══════════════════════════════════════════════════════════════════════════════
+
+_CLASSIFY_PROMPT = PromptTemplate.from_template(
+"""You are an expert Math Teacher AI for a specialized visualization platform.
+Your job is to read a student's math question and determine what type of math it is, and which rendering engine should handle it.
+
+RENDERER ENGINES:
+1. "threejs" - ONLY for interactive 3D geometry questions (e.g. volumes of spheres, surface area of cubes, cylinders, cones, cuboids).
+2. "plotly" - ONLY for standard 2D algebraic function plotting (e.g. y = x^2, f(x) = sin(x)).
+3. "motion_canvas" - ONLY for data infographics, simple bar charts, probability distributions, or step-by-step statistical data.
+4. "manim" - For all conceptual math, calculus, limits, integrations, trigonometry animations, or geometric derivations that need storytelling.
+5. "katex" - For pure word problems or arithmetic that do NOT need an animation, just text steps.
+
+Return ONLY JSON, no fences.
 {{
-  "problem_description": "<one sentence: what this problem is asking>",
-  "solution_steps": "<numbered list of exact mathematical steps with calculated values>",
-  "visual_hints": "<detailed 3-act scene description: STORY PHASE, INSIGHT PHASE, MATH PHASE>"
+  "topic": "algebra|calculus|geometry|trigonometry|statistics|arithmetic|word_problem|mixture|speed_distance|profit_loss|age|percentage|other",
+  "complexity": "simple|medium|complex",
+  "output_type": "steps|graph|animation|3d_geometry",
+  "sympy_pattern": "differentiate|integrate|solve|limit|arithmetic|other",
+  "renderer": "manim|threejs|plotly|katex|motion_canvas"
+}}
+
+CLASSIFICATION RULES:
+- renderer = "threejs" → 3D geometry problems (e.g. volume, surface area, spheres, cubes, cylinders)
+- renderer = "plotly"  → plotting functions (e.g. plot f(x) = sin(x))
+- renderer = "motion_canvas" → data infographics, charts, stats
+- renderer = "manim"   → calculus, limits, integration, complex abstract concepts
+- renderer = "katex"   → algebra, arithmetic, word problems (standard text steps)
+- output_type = "animation" → mapping to manim
+- output_type = "3d_geometry" → mapping to threejs
+- output_type = "graph"     → mapping to plotly
+- output_type = "steps"     → mapping to katex
+- topic = "word_problem"    → mixture, age, speed, profit — any real-world scenario
+- sympy_pattern = "other"   → for word problems (SymPy can't solve these, CoT will handle)
+
+Problem: {problem}
+""")
+
+
+def classify_problem(problem: str) -> dict:
+    llm = _get_llm(temperature=0.0)
+    raw = llm.invoke(_CLASSIFY_PROMPT.format(problem=problem)).content
+    raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
+    raw = re.sub(r'^```(?:json)?', '', raw, flags=re.IGNORECASE).strip()
+    raw = re.sub(r'```$', '', raw).strip()
+    try:
+        return json.loads(raw)
+    except Exception:
+        return {"topic": "other", "complexity": "medium", "output_type": "steps", "sympy_pattern": "other"}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# STEP 4 — Quiz
+# ══════════════════════════════════════════════════════════════════════════════
+
+_QUIZ_PROMPT = PromptTemplate.from_template(
+"""You are MatAI Quiz Generator. Generate 2 comprehension questions AFTER teaching this math concept.
+
+Problem taught: {problem_data}
+Student level: {student_data}
+
+RULES:
+- Question 1: twist on original (change one number)
+- Question 2: conceptual WHY question
+- 4 options each, "correct" = 0-based index
+- "explanation" = why correct + why wrong answer is wrong
+
+Return ONLY JSON:
+{{
+  "questions": [
+    {{
+      "question": "...",
+      "options": ["A", "B", "C", "D"],
+      "correct": 0,
+      "explanation": "..."
+    }}
+  ]
 }}""")
 
 
-def _process_question(question, user_id="anonymous"):
-    """Pre-process question with student profile awareness."""
+def generate_quiz(structured: dict, user_id: str = "anonymous") -> dict:
     from memory import get_student_weakness_data
-
     weakness = get_student_weakness_data(user_id)
-    student_adaptation = STUDENT_ADAPTATION_RULES.format(
-        current_level=weakness["current_level"],
-        learning_pace=weakness["learning_pace"],
-        learning_style=weakness["learning_style"],
-        weak_topics=", ".join(weakness["weak_topics"]),
-        common_errors=", ".join(weakness["common_errors"]),
-    )
-
-    llm = _get_llm(temperature=0.1)
-    prompt = _PREPROCESS_PROMPT.format(
-        question=question,
-        visual_hint_examples=VISUAL_HINT_EXAMPLES,
-        student_adaptation=student_adaptation,
-    )
-    raw = llm.invoke(prompt).content
-    _safe_print("PreProcess", raw)
-    return _safe_parse_json(raw)
-
-_EXPLAIN_PROMPT = PromptTemplate.from_template(
-"""You are an expert math tutor. Provide a very simple, direct, and easy-to-understand step-by-step explanation.
-
-Problem: {problem_description}
-Solution steps: {solution_steps}
-
-Instructions:
-- Explain the solution in short, simple steps.
-- Avoid long, verbose paragraphs or excessive filler text.
-- Use clear math equations and simple, everyday language.
-- Explain the rule or formula used in 1 short sentence per step.
-- Keep it extremely concise and easy to read.
-
-Write the explanation as clear steps.""")
+    llm = _get_llm(temperature=0.4)
+    try:
+        raw = llm.invoke(_QUIZ_PROMPT.format(
+            problem_data=json.dumps({
+                "problem_description": structured.get("problem_description", ""),
+                "solution_steps": structured.get("solution_steps", "")
+            }, indent=2),
+            student_data=json.dumps(weakness, indent=2)
+        )).content
+        raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
+        raw = re.sub(r'^```(?:json)?', '', raw, flags=re.IGNORECASE).strip()
+        raw = re.sub(r'```$', '', raw).strip()
+        quiz_data = _safe_parse_json(raw)
+        if "questions" not in quiz_data:
+            raise ValueError("No questions key")
+        for q in quiz_data["questions"]:
+            q["correct"] = int(q["correct"])
+        return quiz_data
+    except Exception as e:
+        _safe_print("QuizError", str(e))
+        return {"questions": [{"question": "Did you understand the solution?",
+                               "options": ["Yes", "Mostly", "Need review", "No"],
+                               "correct": 0, "explanation": "Review the steps above if needed."}]}
 
 
-def solution_explainer_chain(problem_description, solution_steps):
-    llm = _get_llm(temperature=0.5)
-    raw = llm.invoke(_EXPLAIN_PROMPT.format(
-        problem_description=problem_description,
-        solution_steps=solution_steps,
-    )).content
-    raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
-    if '<think>' in raw:
-        raw = raw.split('<think>')[0].strip()
-    _safe_print("Explainer", raw)
-    return raw
+# ══════════════════════════════════════════════════════════════════════════════
+# STEP 5 — HTML
+# ══════════════════════════════════════════════════════════════════════════════
 
-# ── HTML formatter ────────────────────────────────────────────────────────────
 _HTML_PROMPT = PromptTemplate.from_template(
-"""Convert this math explanation into clean, readable HTML for a dark-themed website.
-
-Rules:
-- <h3 style="color:#6C63FF"> for step headers
-- <p style="color:#C0C0D8;line-height:1.8"> for body paragraphs
-- <strong style="color:#a49bff"> for key math terms and formulas
-- <code style="background:#0D0D14;color:#6C63FF;padding:2px 6px;border-radius:4px"> for expressions
-- <em style="color:#8888AA"> for the analogy section
-- <div style="background:#161622;border:1px solid #6C63FF33;border-radius:8px;padding:12px;margin:12px 0">
-  for the final answer box
-- Return ONLY valid HTML. No DOCTYPE. No html/body tags. No markdown. No fences.
+"""Convert this math explanation into clean semantic HTML.
+- Use <h3> for step headers
+- Use <p> for paragraphs
+- Use <strong> for key terms
+- Use <code> for math expressions and numbers
+- Use <div> for the final answer
+- Do NOT include inline styles (no style="..."). The website CSS will handle the styling.
+- Return ONLY valid HTML. No DOCTYPE. No html/body/head tags. No fences.
 
 Text: {text}""")
 
-def solution_to_html(text):
+
+def solution_to_html(text: str) -> str:
     llm = _get_llm(temperature=0.1)
     raw = llm.invoke(_HTML_PROMPT.format(text=text)).content.strip()
     raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
-    if '<think>' in raw:
-        raw = raw.split('<think>')[0].strip()
     raw = re.sub(r'^```html?', '', raw, flags=re.IGNORECASE).strip()
     raw = re.sub(r'```$', '', raw).strip()
     _safe_print("HTML", raw)
     return raw
 
-# ── Animation Script Generator ────────────────────────────────────────────────
-_ANIMATION_SCRIPT_PROMPT = PromptTemplate.from_template(
-"""You are MatAI's Animation Script Generator.
 
-Your job is to convert a math problem and student profile into a precise, step-by-step animation script for a Motion Canvas developer to implement.
+# ══════════════════════════════════════════════════════════════════════════════
+# MAIN — AgentManager
+# ══════════════════════════════════════════════════════════════════════════════
 
-You do NOT write code. You write clear, structured animation instructions that a developer can follow to build the scene in Motion Canvas.
-
-Always respond in this exact structure:
-
-### SCENE_OVERVIEW
-- Topic: [math topic]
-- Total estimated duration: [X seconds]
-- Difficulty level: [Beginner / Intermediate / Advanced]
-- Personalization applied: [list what was adjusted based on student weakness]
-
-### CANVAS_SETUP
-- Background color: [hex]
-- Canvas size: 1920 x 1080
-- Primary text color: [hex]
-- Accent highlight color: [hex]
-- Warning highlight color: [hex]
-- Font: [font name, size]
-
-### ANIMATION_STEPS
-
-Each step must follow this format exactly:
-
-STEP [N] — [Step Title]
-- Duration: [X seconds]
-- What appears: [describe every element that appears on screen]
-- Animation: [describe exactly how it enters — fade in, draw, slide, scale up, etc.]
-- Highlight: [which word, symbol, or object gets highlighted and in what color]
-- Voiceover: "[exact words the AI voice will speak]"
-- Pacing note: [fast / normal / slow — based on student level]
-- Camera: [static / zoom in / pan to X / focus on Y]
-
-### TRANSITION_RULES
-- Between steps: [fade / wipe / hold / zoom out]
-- Duration of each transition: [X ms]
-- Exception: [any step that uses a different transition]
-
-### ACCESSIBILITY_NOTES
-- [accessibility note 1]
-- [accessibility note 2]
-- [accessibility note 3]
-
-## PERSONALIZATION RULES
-
-Use the student weakness data to adjust the script:
-
-| Student Level     | Adjustments to Apply                                              |
-|-------------------|-------------------------------------------------------------------|
-| Weak in topic     | Slower pacing, more visual steps, extra example at the end       |
-| Intermediate      | Normal pacing, standard steps                                     |
-| Advanced          | Faster pacing, skip basic steps, add proof or shortcut at end    |
-| Makes sign errors | Highlight +/- symbols in red, add a dedicated "watch out" step   |
-| Skips steps       | Break each step into smaller sub-steps, add recap at end         |
-| Visual learner    | Add more diagram frames, reduce text on screen                   |
-
-## RULES
-
-DO:
-- Write voiceover in second person ("Now you can see...", "Notice how...")
-- Keep each step to one concept only
-- Use simple, clear language for beginner levels
-- Always end with a "Key Takeaway" step that summarizes the solution
-- Always include a "Common Mistake" step based on the student's weakness data
-
-DO NOT:
-- Write Motion Canvas code
-- Use cinematic language ("dramatic zoom", "epic reveal")
-- Combine multiple math concepts in one step
-- Use passive voice in voiceover
-- Skip the Canvas Setup section
-
----
-
----
-
-Now generate the animation script for:
-
-{problem_data}
-
-{student_data}""")
-
-
-def generate_animation_script(structured, user_id="anonymous"):
-    """
-    Generate a structured animation script for a Motion Canvas developer.
-    Uses the student's weakness data from memory for personalization.
-    """
-    from memory import get_student_weakness_data
-
-    weakness = get_student_weakness_data(user_id)
-    llm = _get_llm(temperature=0.3)
-
-    raw = llm.invoke(_ANIMATION_SCRIPT_PROMPT.format(
-        problem_data=toon_encode_for_prompt({
-            "problem_description": structured.get("problem_description", ""),
-            "solution_steps": structured.get("solution_steps", "")
-        }, "Math Problem Data"),
-        student_data=toon_encode_for_prompt(weakness, "Student Weakness Data")
-    )).content
-
-    raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
-    if '<think>' in raw:
-        raw = raw.split('<think>')[0].strip()
-
-    _safe_print("AnimScript", raw)
-    return raw
-
-
-# ── Quiz Generation Chain ─────────────────────────────────────────────────────
-_QUIZ_PROMPT = PromptTemplate.from_template(
-"""You are MatAI's Quiz Generator — an AI teacher who creates comprehension-check questions AFTER explaining a math concept.
-
-Your goal is NOT to test memorization. Your goal is to verify the student truly UNDERSTOOD the concept by asking questions that require applying the same logic to a slightly different scenario.
-
-Problem that was just taught:
-
-{problem_data}
-
-{student_data}
-
-Generate exactly 2 quiz questions.
-
-QUESTION DESIGN RULES:
-- Question 1: A "twist" on the original problem (change one number or condition)
-- Question 2: A conceptual question testing WHY a step was done (not WHAT)
-- For Beginner students: make options clearly distinct, include one obviously wrong "trap" option
-- For Advanced students: make options closer together, require careful reasoning
-- Each question must have exactly 4 options
-- The "correct" field is the 0-based index of the correct option
-- The "explanation" must explain WHY the correct answer is right AND why the most common wrong answer is wrong
-
-Return ONLY a raw JSON object with this exact schema:
-{{
-  "questions": [
-    {{
-      "question": "<the question text>",
-      "options": ["<option A>", "<option B>", "<option C>", "<option D>"],
-      "correct": <0-based index>,
-      "explanation": "<why correct answer is right, and why the trap answer is wrong>"
-    }}
-  ]
-}}
-
-No markdown. No code fences. No explanation outside the JSON.""")
-
-
-def generate_quiz(structured, user_id="anonymous"):
-    """Generate comprehension-check quiz questions based on the solved problem."""
-    from memory import get_student_weakness_data
-
-    weakness = get_student_weakness_data(user_id)
-    llm = _get_llm(temperature=0.4)
-
-    try:
-        raw = llm.invoke(_QUIZ_PROMPT.format(
-            problem_data=toon_encode_for_prompt({
-                "problem_description": structured.get("problem_description", ""),
-                "solution_steps": structured.get("solution_steps", "")
-            }, "Math Problem Data"),
-            student_data=toon_encode_for_prompt(weakness, "Student Weakness Data")
-        )).content
-
-        raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
-        if '<think>' in raw:
-            raw = raw.split('<think>')[0].strip()
-
-        _safe_print("Quiz", raw)
-        quiz_data = _safe_parse_json(raw)
-
-        # Validate structure
-        if "questions" not in quiz_data or not isinstance(quiz_data["questions"], list):
-            raise ValueError("Missing 'questions' array in quiz response")
-
-        for q in quiz_data["questions"]:
-            if not all(k in q for k in ("question", "options", "correct", "explanation")):
-                raise ValueError(f"Malformed quiz question: {q}")
-            q["correct"] = int(q["correct"])
-
-        return quiz_data
-
-    except Exception as e:
-        _safe_print("QuizError", str(e))
-        # Return a safe fallback quiz
-        return {
-            "questions": [
-                {
-                    "question": "Did you understand the solution steps shown above?",
-                    "options": [
-                        "Yes, I understood every step",
-                        "I understood most of it",
-                        "I need to review some steps",
-                        "I didn't understand the approach"
-                    ],
-                    "correct": 0,
-                    "explanation": "Great! If you understood every step, try solving a similar problem on your own to reinforce your learning."
-                }
-            ]
-        }
-
-
-# ── AgentManager ──────────────────────────────────────────────────────────────
-def AgentManager(question, **kwargs):
+def AgentManager(question: str, **kwargs) -> dict:
     _safe_print("Agent", f"Question: {question}")
     user_id = kwargs.get("user_id", "anonymous")
 
-    # Step 1: Pre-process with student profile awareness
-    structured = _process_question(question, user_id=user_id)
-    _safe_print("Structured", json.dumps(structured, ensure_ascii=False))
+    # 1. Classify
+    classification = classify_problem(question)
+    topic = classification.get("topic", "other")
+    renderer = classification.get("renderer", "manim")
+    _safe_print("Classify", json.dumps(classification))
 
-    problem_description = structured.get("problem_description", question)
-    solution_steps      = structured.get("solution_steps", "")
+    # 2. SymPy first
+    sympy_result = solve_with_sympy(question)
+    _safe_print("SymPy", f"success={sympy_result['success']} method={sympy_result['method']}")
 
-    # Step 2: Generate text explanation
-    text_solution = solution_explainer_chain(problem_description, solution_steps)
+    # 3. Explain (SymPy path) OR CoT solve (word problem path)
+    structured = explain_verified_solution(question, topic, renderer, sympy_result)
+    _safe_print("Structured", json.dumps(structured, ensure_ascii=False)[:300])
 
-    # Step 3: Generate Animation Script (for the infographic tab)
-    animation_script = generate_animation_script(structured, user_id=user_id)
-
-    # Step 4: Generate the Manim video — now with animation_script for narration/pacing
-    from dust import run_animation_pipeline
-    video_url = run_animation_pipeline(structured, animation_script=animation_script, user_id=user_id)
-
-    # Step 5: Generate comprehension quiz
+    # 4. Quiz
     quiz_data = generate_quiz(structured, user_id=user_id)
 
-    # Step 6: Format HTML
-    html_solution = solution_to_html(text_solution)
+    # 5. HTML
+    html_solution = solution_to_html(
+        structured.get("summary", "") + "\n" + structured.get("solution_steps", "")
+    )
 
-    # Step 7: Get student level for frontend badge
+    # 6. Student level
     from memory import get_student_weakness_data
     weakness = get_student_weakness_data(user_id)
 
+    # Convert embedded JSON visualization_data string if needed
+    viz_data = structured.get("visualization_data", None)
+    if isinstance(viz_data, str) and (viz_data.startswith("{") or viz_data.startswith("[")):
+        try:
+            viz_data = json.loads(viz_data)
+        except:
+            pass
+
     return {
         "html_solution":    html_solution,
-        "video_url":        video_url,
-        "video_path":       video_url,
-        "animation_script": animation_script,
+        "structured":       structured,
+        "text_sol":         structured.get("summary", ""),
+        "animation_script": structured.get("visual_hints", ""),
+        "visualization_data": viz_data,
+        "renderer":         renderer,
         "quiz":             quiz_data,
         "student_level":    weakness["current_level"],
+        "sympy_verified":   sympy_result["success"],
+        "sympy_answer":     sympy_result["answer_latex"],
+        "cot_used":         not sympy_result["success"],
     }
